@@ -868,9 +868,8 @@ class DamageBoostEffect {
 }
 
 /**
- * ExitPortal: A swirling vortex that appears at the exit position after boss defeat.
- * Draws a glowing, rotating portal with orbiting particles the player walks into
- * to complete the level.
+ * ExitPortal: A turf-roofed skunk burrow marking the level exit.
+ * Retains the existing exit position and entry trigger.
  */
 class ExitPortal {
     constructor(x, y, opts = {}) {
@@ -878,30 +877,12 @@ class ExitPortal {
         this.y = y;
         this.radius = opts.radius || 50;
         this.age = 0;
-        this.spawnDuration = 0.8; // seconds to grow from 0 to full size
+        this.spawnDuration = 0.8;
         this.active = true;
-
-        // Swirl particles orbiting the vortex
-        this.orbiters = [];
-        const count = opts.orbiterCount || 18;
-        const colors = ['#00FFCC', '#44FFDD', '#88EEFF', '#FFFFFF', '#00FF88', '#AAFFEE'];
-        for (let i = 0; i < count; i++) {
-            this.orbiters.push({
-                angle: (Math.PI * 2 * i) / count,
-                dist: 0.4 + Math.random() * 0.6,   // fraction of radius
-                speed: 1.8 + Math.random() * 1.5,   // radians/sec
-                size:  2 + Math.random() * 3,
-                color: colors[Math.floor(Math.random() * colors.length)],
-                phase: Math.random() * Math.PI * 2
-            });
-        }
     }
 
     update(dt) {
         this.age += dt;
-        for (const o of this.orbiters) {
-            o.angle += o.speed * dt;
-        }
     }
 
     /** Returns the current visual scale (0→1 during spawn, then 1). */
@@ -909,7 +890,7 @@ class ExitPortal {
         return Math.min(1, this.age / this.spawnDuration);
     }
 
-    /** Check if a rect (player) overlaps the portal circle. */
+    /** Preserve the original entry trigger at the center of the doorway. */
     overlaps(px, py, pw, ph) {
         const cx = px + pw / 2;
         const cy = py + ph / 2;
@@ -919,81 +900,150 @@ class ExitPortal {
     }
 
     draw(ctx, cameraX, cameraY) {
-        const sx = this.x - cameraX;
-        const sy = this.y - cameraY;
         const scale = this._scale();
         const r = this.radius * scale;
         if (r < 2) return;
 
-        const now = Date.now() / 1000;
-
         ctx.save();
+        // Anchor the building to the platform even while it grows into view.
+        ctx.translate(this.x - cameraX, this.y + this.radius - cameraY);
+        ctx.scale(r, r);
+        ctx.lineJoin = 'round';
 
-        // Outer glow
-        ctx.globalCompositeOperation = 'lighter';
-        const glowPulse = 0.6 + 0.4 * Math.sin(now * 3);
-        const outerGlow = ctx.createRadialGradient(sx, sy, r * 0.2, sx, sy, r * 1.5);
-        outerGlow.addColorStop(0, `rgba(0, 255, 200, ${0.25 * glowPulse})`);
-        outerGlow.addColorStop(0.5, `rgba(0, 200, 180, ${0.12 * glowPulse})`);
-        outerGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = outerGlow;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
         ctx.beginPath();
-        ctx.arc(sx, sy, r * 1.5, 0, Math.PI * 2);
+        ctx.ellipse(0, -0.02, 1.65, 0.18, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rotating swirl rings
-        ctx.globalCompositeOperation = 'source-over';
-        for (let ring = 0; ring < 3; ring++) {
-            const ringAngle = now * (1.5 + ring * 0.7) + ring * 1.2;
-            const ringR = r * (0.35 + ring * 0.25);
-            const alpha = 0.35 - ring * 0.08;
-            ctx.save();
-            ctx.translate(sx, sy);
-            ctx.rotate(ringAngle * (ring % 2 === 0 ? 1 : -1));
+        const earth = ctx.createLinearGradient(0, -2.4, 0, 0);
+        earth.addColorStop(0, '#9b7850');
+        earth.addColorStop(1, '#4b3529');
+        ctx.fillStyle = earth;
+        ctx.strokeStyle = '#29261e';
+        ctx.lineWidth = 0.08;
+        ctx.beginPath();
+        ctx.moveTo(-1.5, 0);
+        ctx.bezierCurveTo(-1.48, -1.15, -1.07, -2.38, 0, -2.42);
+        ctx.bezierCurveTo(1.07, -2.38, 1.48, -1.15, 1.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        const turf = ctx.createLinearGradient(0, -2.65, 0, -1.2);
+        turf.addColorStop(0, '#8ba953');
+        turf.addColorStop(1, '#395333');
+        ctx.fillStyle = turf;
+        ctx.beginPath();
+        ctx.moveTo(-1.62, -0.98);
+        ctx.bezierCurveTo(-1.43, -1.83, -0.96, -2.66, 0, -2.64);
+        ctx.bezierCurveTo(0.96, -2.66, 1.43, -1.83, 1.62, -0.98);
+        ctx.lineTo(1.24, -1.2);
+        ctx.lineTo(1.08, -1.1);
+        ctx.bezierCurveTo(0.65, -1.87, -0.65, -1.87, -1.08, -1.1);
+        ctx.lineTo(-1.24, -1.2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#b3c879';
+        ctx.lineWidth = 0.035;
+        for (const side of [-1, 1]) {
+            for (let i = 0; i < 3; i++) {
+                const x = side * (0.75 + i * 0.22);
+                const y = -1.92 + i * 0.23;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x - 0.07, y - 0.17);
+                ctx.moveTo(x, y);
+                ctx.lineTo(x + 0.08, y - 0.13);
+                ctx.stroke();
+            }
+        }
+
+        ctx.fillStyle = '#b3a58a';
+        ctx.strokeStyle = '#3a3028';
+        ctx.lineWidth = 0.07;
+        ctx.beginPath();
+        ctx.moveTo(-0.77, -0.04);
+        ctx.lineTo(-0.77, -0.88);
+        ctx.bezierCurveTo(-0.77, -1.99, 0.77, -1.99, 0.77, -0.88);
+        ctx.lineTo(0.77, -0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#191b19';
+        ctx.beginPath();
+        ctx.moveTo(-0.58, 0);
+        ctx.lineTo(-0.58, -0.88);
+        ctx.bezierCurveTo(-0.58, -1.72, 0.58, -1.72, 0.58, -0.88);
+        ctx.lineTo(0.58, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        const warmth = ctx.createLinearGradient(0, -1.3, 0, 0);
+        warmth.addColorStop(0, '#191b19');
+        warmth.addColorStop(1, '#745034');
+        ctx.fillStyle = warmth;
+        ctx.fillRect(-0.52, -0.84, 1.04, 0.82);
+        ctx.fillStyle = '#b7a181';
+        ctx.fillRect(-0.79, -0.1, 1.58, 0.1);
+
+        ctx.strokeStyle = '#655646';
+        ctx.lineWidth = 0.035;
+        for (const side of [-1, 1]) {
             ctx.beginPath();
-            ctx.ellipse(0, 0, ringR, ringR * 0.55, 0, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(0, 255, 210, ${alpha})`;
-            ctx.lineWidth = 2 - ring * 0.4;
+            ctx.moveTo(side * 0.59, -0.5);
+            ctx.lineTo(side * 0.77, -0.5);
+            ctx.moveTo(side * 0.57, -1.11);
+            ctx.lineTo(side * 0.74, -1.18);
+            ctx.moveTo(side * 0.29, -1.47);
+            ctx.lineTo(side * 0.36, -1.66);
             ctx.stroke();
-            ctx.restore();
         }
 
-        // Dark vortex center
-        const coreGrad = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 0.45);
-        coreGrad.addColorStop(0, 'rgba(0, 10, 20, 0.85)');
-        coreGrad.addColorStop(0.6, 'rgba(0, 40, 50, 0.5)');
-        coreGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = coreGrad;
+        // A black-and-white skunk crest makes the burrow recognizable at game scale.
+        ctx.fillStyle = '#202522';
+        ctx.strokeStyle = '#cfbe94';
+        ctx.lineWidth = 0.045;
         ctx.beginPath();
-        ctx.arc(sx, sy, r * 0.45, 0, Math.PI * 2);
+        ctx.ellipse(0, -2.22, 0.43, 0.33, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        // Orbiting particles
-        ctx.globalCompositeOperation = 'lighter';
-        for (const o of this.orbiters) {
-            const dist = r * o.dist;
-            const px = sx + Math.cos(o.angle) * dist;
-            const py = sy + Math.sin(o.angle) * dist * 0.6; // elliptical
-            const particleAlpha = 0.5 + 0.5 * Math.sin(now * 4 + o.phase);
-            const s = o.size * scale;
-            const grad = ctx.createRadialGradient(px, py, 0, px, py, s * 1.5);
-            grad.addColorStop(0, o.color);
-            grad.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.globalAlpha = particleAlpha;
-            ctx.fillStyle = grad;
+        ctx.stroke();
+        ctx.strokeStyle = '#f2eee0';
+        ctx.lineWidth = 0.095;
+        ctx.lineCap = 'round';
+        for (const side of [-1, 1]) {
             ctx.beginPath();
-            ctx.arc(px, py, s * 1.5, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(side * 0.07, -2.45);
+            ctx.quadraticCurveTo(side * 0.28, -2.26, side * 0.1, -2.04);
+            ctx.stroke();
         }
 
-        // "EXIT" prompt text (pulsing)
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 0.6 + 0.3 * Math.sin(now * 2.5);
-        ctx.fillStyle = '#AAFFDD';
-        ctx.font = `bold ${Math.floor(12 * scale)}px Arial`;
+        ctx.fillStyle = '#382c24';
+        ctx.fillRect(-0.51, -1.98, 1.02, 0.3);
+        ctx.strokeStyle = '#bd9a65';
+        ctx.lineWidth = 0.035;
+        ctx.strokeRect(-0.51, -1.98, 1.02, 0.3);
+        ctx.fillStyle = '#f3e5b7';
+        ctx.font = 'bold 0.21px Arial';
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText('EXIT', sx, sy + r + 8);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('EXIT', 0, -1.82);
+
+        const lampPulse = 0.85 + 0.15 * Math.sin(this.age * 3);
+        for (const side of [-1, 1]) {
+            const x = side * 1.05;
+            const glow = ctx.createRadialGradient(x, -0.79, 0, x, -0.79, 0.42);
+            glow.addColorStop(0, `rgba(255, 198, 99, ${0.35 * lampPulse})`);
+            glow.addColorStop(1, 'rgba(255, 198, 99, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(x - 0.42, -1.21, 0.84, 0.84);
+            ctx.fillStyle = '#282a23';
+            ctx.fillRect(x - 0.12, -1.03, 0.24, 0.45);
+            ctx.fillStyle = '#ffdc8d';
+            ctx.fillRect(x - 0.075, -0.96, 0.15, 0.28);
+        }
 
         ctx.restore();
     }

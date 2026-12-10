@@ -29,6 +29,9 @@ class Achievements {
                 this.showNextNotification();
             }
             this.save();
+            if (window.PlayGamesServices) {
+                window.PlayGamesServices.unlockAchievement(id);
+            }
             // Analytics: achievement unlock
             try {
                 if (typeof Analytics !== 'undefined') {

@@ -36,10 +36,16 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
   // ── Cached identity (populated by signIn / isAuthenticated) ──
   let _playerId = '';
   let _playerDisplayName = '';
+  const _syncedAchievements = new Set();
+  const _achievementInflight = new Map();
 
   function cachePlayerIdentity(result) {
     try {
       if (result && result.isAuthenticated && typeof result.playerId === 'string' && result.playerId) {
+        if (_playerId !== result.playerId) {
+          _syncedAchievements.clear();
+          _achievementInflight.clear();
+        }
         _playerId = result.playerId;
         _playerDisplayName = (typeof result.displayName === 'string') ? result.displayName : '';
         try {
@@ -159,6 +165,7 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
       // Cache the player ID for cross-device entitlement sync. The native
       // plugin's resolvePlayerInfo() includes playerId in the resolve payload.
       cachePlayerIdentity(result);
+      if (result && result.isAuthenticated) await syncAchievements();
       return result;
     } catch (e) {
       console.warn('[PlayGames] signIn failed', e);
@@ -175,6 +182,7 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
       cachePlayerIdentity(result);
       return result;
     } catch (e) {
+      console.warn('[PlayGames] isAuthenticated failed', e);
       return { isAuthenticated: false };
     }
   }
@@ -236,22 +244,36 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
    */
   async function unlockAchievement(gameAchievementId) {
     const plugin = getPlugin();
-    if (!plugin) return;
+    if (!plugin) return false;
     const gpgsId = ACHIEVEMENT_MAP[gameAchievementId];
     if (!gpgsId || gpgsId.startsWith('GPGS_')) {
       // Placeholder — not yet configured in Play Console
-      return;
+      return false;
     }
-    try {
-      await plugin.unlockAchievement({ achievementId: gpgsId });
-    } catch (e) {
-      console.warn('[PlayGames] unlockAchievement failed', gameAchievementId, e);
-    }
+    if (_syncedAchievements.has(gameAchievementId)) return true;
+    if (_achievementInflight.has(gameAchievementId)) return _achievementInflight.get(gameAchievementId);
+    const playerId = _playerId;
+    const work = Promise.resolve().then(async () => {
+      try {
+        await plugin.unlockAchievement({ achievementId: gpgsId });
+        if (_playerId === playerId) _syncedAchievements.add(gameAchievementId);
+        return true;
+      } catch (e) {
+        console.warn('[PlayGames] unlockAchievement failed', gameAchievementId, e);
+        return false;
+      } finally {
+        if (_achievementInflight.get(gameAchievementId) === work) {
+          _achievementInflight.delete(gameAchievementId);
+        }
+      }
+    });
+    _achievementInflight.set(gameAchievementId, work);
+    return work;
   }
 
   /**
    * Sync all locally-unlocked achievements to Play Games.
-   * Call once after sign-in to catch up anything earned offline.
+   * Retry unconfirmed unlocks after sign-in, reconnection, and resume.
    */
   async function syncAchievements() {
     const plugin = getPlugin();
@@ -267,10 +289,25 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
           await unlockAchievement(gameId);
         }
       }
+      const legacyAchievements = JSON.parse(localStorage.getItem('achievements') || '[]');
+      if (Array.isArray(legacyAchievements)) {
+        for (const gameId of legacyAchievements) await unlockAchievement(gameId);
+      }
     } catch (e) {
       console.warn('[PlayGames] syncAchievements failed', e);
     }
   }
+
+  async function retryAchievements() {
+    if (!isAvailable() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    const result = await isAuthenticated();
+    if (result && result.isAuthenticated) await syncAchievements();
+  }
+
+  window.addEventListener('online', retryAchievements);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') retryAchievements();
+  });
 
   /** Show the native Play Games achievements UI. */
   async function showAchievements() {

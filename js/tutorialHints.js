@@ -126,18 +126,18 @@ class TutorialHints {
             exit_portal: {
                 id: 'exit_portal',
                 duration: 9,
-                kb:    ['🌀 Exit Portal opened!',
-                        'Head right to complete the stage.'],
-                touch: ['🌀 Exit Portal opened!',
-                        'Head right to complete the stage.']
+                kb:    ['🦨 Skunk burrow ahead!',
+                        'Enter the burrow to complete the stage.'],
+                touch: ['🦨 Skunk burrow ahead!',
+                        'Enter the burrow to complete the stage.']
             },
             objective: {
                 id: 'objective',
                 duration: 12,
                 kb:    ['OBJECTIVE: Defeat enemies & boss,',
-                        'then reach the Exit Portal!'],
+                        'then enter the skunk burrow!'],
                 touch: ['OBJECTIVE: Defeat enemies & boss,',
-                        'then reach the Exit Portal!']
+                        'then enter the skunk burrow!']
             }
         };
     }

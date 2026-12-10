@@ -1394,9 +1394,6 @@ class GameApp {
             if (!skipAutoSignIn && window.PlayGamesServices && PlayGamesServices.isAvailable()) {
                 PlayGamesServices.signIn().then((result) => {
                     try { console.log('[PlayGames] Sign-in result:', result); } catch (e) { __err('main', e); }
-                    if (result && result.isAuthenticated) {
-                        PlayGamesServices.syncAchievements();
-                    }
                 }).catch((e) => {
                     try { console.warn('[PlayGames] Auto sign-in failed', e); } catch (ex) { __err('main', ex); }
                 });

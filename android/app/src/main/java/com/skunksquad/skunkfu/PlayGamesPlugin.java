@@ -238,6 +238,8 @@ public class PlayGamesPlugin extends Plugin {
                 call.resolve(result);
             })
             .addOnFailureListener(e -> {
+                client.unlock(achievementId);
+                Log.w(TAG, "Immediate achievement unlock failed; handed to Play Games for later sync: " + achievementId, e);
                 String code = e instanceof ApiException
                     ? String.valueOf(((ApiException) e).getStatusCode()) : null;
                 call.reject("Failed to unlock achievement " + achievementId, code, e);

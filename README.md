@@ -239,8 +239,12 @@ Google Play achievements require a signed-in Play Games account and the matching
 Play Console game configuration. Test an eligible account with a Play-installed
 build, earn an achievement and check the native achievements list. Unlocks use
 Google's immediate API; failures and status codes are logged by the Capacitor
-plugin. Locally earned achievements are retried after the next successful
-startup sign-in, including those earned while offline. If unlocks fail, check
+plugin. Failed immediate unlocks are also handed to Play Games for later sync,
+without being reported as confirmed. Locally earned achievements (including
+legacy unlocks) are retried after successful sign-in, reconnection, and returning
+to the foreground. Confirmed unlocks are deduplicated per account for the session.
+Run `node --test tools/play_games_achievements_test.js` for bridge regression tests.
+If unlocks fail, check
 the achievement IDs and types, publication/testing access, and the signing
 certificate registered with Play Games Services.
 
