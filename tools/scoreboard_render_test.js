@@ -140,10 +140,33 @@ function createStaticServer() {
     assert.equal(fallbackQuery.orderBy[0].direction, 'DESCENDING');
 
     mode = 'normal';
+    const googleCalls = await page.evaluate(async () => {
+      const calls = [];
+      window.Capacitor = { Plugins: { PlayGamesServices: {
+        submitScore: async params => { calls.push({ kind: 'submit', ...params }); },
+        showLeaderboard: async params => { calls.push({ kind: 'show', ...params }); },
+      } } };
+      await window.PlayGamesServices.submitScore(42000);
+      await window.PlayGamesServices.submitSurvivalWave(7);
+      await window.PlayGamesServices.submitSpeedrunTime(123456);
+      await window.PlayGamesServices.showSurvivalLeaderboard('weekly');
+      await window.PlayGamesServices.showSpeedrunLeaderboard();
+      return calls;
+    });
+    assert.deepEqual(googleCalls, [
+      { kind: 'submit', leaderboardId: 'CgkI5NbknI4GEAIQAQ', score: 42000 },
+      { kind: 'submit', leaderboardId: 'CgkI5NbknI4GEAIQPA', score: 7 },
+      { kind: 'submit', leaderboardId: 'CgkI5NbknI4GEAIQOw', score: 123456 },
+      { kind: 'show', leaderboardId: 'CgkI5NbknI4GEAIQPA', timeSpan: 'WEEKLY' },
+      { kind: 'show', leaderboardId: 'CgkI5NbknI4GEAIQOw' },
+    ]);
+
     await page.evaluate(async () => {
       window.PlayGamesServices = {
         isAvailable: () => true,
         showLeaderboard: async () => { window.googleLeaderboardOpened = true; return false; },
+        showSpeedrunLeaderboard: async () => { window.googleSpeedrunOpened = true; return true; },
+        showSurvivalLeaderboard: async () => { window.googleSurvivalOpened = true; return true; },
       };
       const board = document.getElementById('menu-scores-board');
       board.innerHTML = '';
@@ -151,7 +174,13 @@ function createStaticServer() {
     });
     await page.getByRole('button', { name: 'Google Play leaderboard' }).click();
     assert.equal(await page.evaluate(() => window.googleLeaderboardOpened), true);
-    assert.match(await page.locator('#menu-scores-board [role="status"]').innerText(), /Unable to open/);
+    assert.match(await page.locator('#menu-scores-board [role="status"]').first().innerText(), /Unable to open/);
+    await page.getByRole('button', { name: 'Google Play speedrun' }).click();
+    assert.equal(await page.evaluate(() => window.googleSpeedrunOpened), true);
+    await page.locator('.scores-mode-tab[data-scores-tab="survival"]').click();
+    await page.getByRole('button', { name: 'Google Play survival' }).click();
+    assert.equal(await page.evaluate(() => window.googleSurvivalOpened), true);
+    await page.locator('.scores-mode-tab[data-scores-tab="arcade"]').click();
     await page.setViewportSize({ width: 740, height: 360 });
     assert.equal(await page.getByRole('button', { name: 'Google Play leaderboard' }).isVisible(), true);
 
@@ -193,15 +222,70 @@ function createStaticServer() {
     });
     assert.equal(storageFailureResult, false, 'a score that cannot be persisted is not reported as saved');
 
-    const victorySubmissions = await page.evaluate(() => {
-      let submissions = 0;
-      window.PlayGamesServices.submitScore = async () => { submissions++; return true; };
+    const elapsed = await page.evaluate(() => {
+      let now = 100;
+      let hidden = false;
+      const nowDescriptor = Object.getOwnPropertyDescriptor(performance, 'now');
+      const hiddenDescriptor = Object.getOwnPropertyDescriptor(document, 'hidden');
+      Object.defineProperty(performance, 'now', { configurable: true, value: () => now });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+      try {
+        const clock = { _speedrunEligible: true, _speedrunElapsedMs: 0, _speedrunStartedAt: null, state: 'PLAYING' };
+        const sync = () => Object.getPrototypeOf(window.game)._syncSpeedrunClock.call(clock);
+        sync();
+        now = 1300; clock.state = 'PAUSED'; sync();
+        now = 8000; clock.state = 'PLAYING'; sync();
+        now = 8400; clock.state = 'LEVEL_COMPLETE'; sync();
+        now = 9000; hidden = true; clock.state = 'PLAYING'; sync();
+        now = 10000; hidden = false; sync();
+        now = 11025; clock.state = 'VICTORY'; sync();
+        return clock._speedrunElapsedMs;
+      } finally {
+        if (nowDescriptor) Object.defineProperty(performance, 'now', nowDescriptor);
+        else delete performance.now;
+        if (hiddenDescriptor) Object.defineProperty(document, 'hidden', hiddenDescriptor);
+        else delete document.hidden;
+      }
+    });
+    assert.equal(elapsed, 2625, 'speedrun clock excludes pauses, background, and stage transitions');
+
+    const runSubmissions = await page.evaluate(async () => {
+      const submissions = [];
+      window.PlayGamesServices.submitScore = async value => { submissions.push(['arcade', value]); return true; };
+      window.PlayGamesServices.submitSpeedrunTime = async value => { submissions.push(['speedrun', value]); return true; };
+      window.PlayGamesServices.submitSurvivalWave = async value => { submissions.push(['survival', value]); return true; };
       window.Highscores.isHighScore = async () => false;
+      window.game._isCappedWebDemo = false;
+      await window.game.startGame(2, 'arcade');
+      const partialEligible = window.game._speedrunEligible;
+      window.game.score = 222;
+      window.game.victory();
+      const partialSubmissions = submissions.splice(0);
+      window.game._isCappedWebDemo = true;
+      await window.game.startGame(0, 'arcade');
+      const demoEligible = window.game._speedrunEligible;
+      window.game._isCappedWebDemo = false;
+      await window.game.startGame(0, 'arcade');
+      const fullEligible = window.game._speedrunEligible;
+      window.game._speedrunElapsedMs = 12345;
+      window.game._speedrunStartedAt = null;
       window.game.score = 1234;
       window.game.victory();
-      return submissions;
+      await window.game.startGame(0, 'survival');
+      window.game.survivalWave = 7;
+      window.game.lives = 1;
+      window.game.player.health = 0;
+      window.game.player.isDying = false;
+      window.game._handlePlayerDeath();
+      return { submissions, partialEligible, partialSubmissions, demoEligible, fullEligible };
     });
-    assert.equal(victorySubmissions, 1, 'a campaign victory submits to Google Play');
+    assert.equal(runSubmissions.partialEligible, false);
+    assert.deepEqual(runSubmissions.partialSubmissions, [['arcade', 222]]);
+    assert.equal(runSubmissions.demoEligible, false);
+    assert.equal(runSubmissions.fullEligible, true);
+    assert.deepEqual(runSubmissions.submissions, [
+      ['arcade', 1234], ['speedrun', 12345], ['survival', 7],
+    ]);
     assert.deepEqual(pageErrors, []);
 
     console.log('PASS populated arcade scoreboard renders entries without a runtime error.');

@@ -121,4 +121,8 @@
   <string name="achievement_pacifist_start" translatable="false">CgkI5NbknI4GEAIQOg</string>
   <!--leaderboard High Scores-->
   <string name="leaderboard_high_scores" translatable="false">CgkI5NbknI4GEAIQAQ</string>
+  <!--leaderboard Campaign Speedrun-->
+  <string name="leaderboard_campaign_speedrun" translatable="false">CgkI5NbknI4GEAIQOw</string>
+  <!--leaderboard Survival Waves-->
+  <string name="leaderboard_survival_waves" translatable="false">CgkI5NbknI4GEAIQPA</string>
 </resources>

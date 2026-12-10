@@ -28,8 +28,10 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
     return getPlugin() !== null;
   }
 
-  // ── Leaderboard ID ──
+  // ── Leaderboard IDs ──
   const LEADERBOARD_ID = 'CgkI5NbknI4GEAIQAQ';
+  const SURVIVAL_LEADERBOARD_ID = 'CgkI5NbknI4GEAIQPA';
+  const SPEEDRUN_LEADERBOARD_ID = 'CgkI5NbknI4GEAIQOw';
 
   // ── Cached identity (populated by signIn / isAuthenticated) ──
   let _playerId = '';
@@ -177,31 +179,36 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
     }
   }
 
-  /**
-   * Submit a score to the Play Games leaderboard.
-   * @param {number} score Integer score value
-   */
-  async function submitScore(score) {
+  async function submitLeaderboardScore(leaderboardId, score) {
     const plugin = getPlugin();
     if (!plugin) return false;
+    if (!Number.isFinite(score) || score < 0 || score > 2147483647) {
+      console.warn('[PlayGames] Invalid leaderboard score', leaderboardId, score);
+      return false;
+    }
     try {
-      await plugin.submitScore({ leaderboardId: LEADERBOARD_ID, score: Math.round(score) });
+      await plugin.submitScore({ leaderboardId, score: Math.round(score) });
       return true;
     } catch (e) {
-      console.warn('[PlayGames] submitScore failed', e);
+      console.warn('[PlayGames] submitScore failed', leaderboardId, e);
       return false;
     }
   }
+
+  /** Submit an arcade score, survival wave, or campaign time in milliseconds. */
+  function submitScore(score) { return submitLeaderboardScore(LEADERBOARD_ID, score); }
+  function submitSurvivalWave(wave) { return submitLeaderboardScore(SURVIVAL_LEADERBOARD_ID, wave); }
+  function submitSpeedrunTime(milliseconds) { return submitLeaderboardScore(SPEEDRUN_LEADERBOARD_ID, milliseconds); }
 
   /** Show the native Play Games leaderboard UI.
    * @param {string} [timeSpan]  Optional 'DAILY' | 'WEEKLY' | 'ALL_TIME'.
    *                              If omitted, opens the player's last-used view.
    */
-  async function showLeaderboard(timeSpan) {
+  async function showLeaderboardForId(leaderboardId, timeSpan) {
     const plugin = getPlugin();
     if (!plugin) return false;
     try {
-      const params = { leaderboardId: LEADERBOARD_ID };
+      const params = { leaderboardId };
       if (typeof timeSpan === 'string') params.timeSpan = timeSpan.toUpperCase();
       await plugin.showLeaderboard(params);
       return true;
@@ -210,6 +217,10 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
       return false;
     }
   }
+
+  function showLeaderboard(timeSpan) { return showLeaderboardForId(LEADERBOARD_ID, timeSpan); }
+  function showSurvivalLeaderboard(timeSpan) { return showLeaderboardForId(SURVIVAL_LEADERBOARD_ID, timeSpan); }
+  function showSpeedrunLeaderboard(timeSpan) { return showLeaderboardForId(SPEEDRUN_LEADERBOARD_ID, timeSpan); }
 
   /** Convenience: show the daily-window leaderboard. */
   function showDailyLeaderboard() { return showLeaderboard('DAILY'); }
@@ -281,7 +292,11 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
     signIn,
     isAuthenticated,
     submitScore,
+    submitSurvivalWave,
+    submitSpeedrunTime,
     showLeaderboard,
+    showSurvivalLeaderboard,
+    showSpeedrunLeaderboard,
     showDailyLeaderboard,
     showWeeklyLeaderboard,
     showAllTimeLeaderboard,

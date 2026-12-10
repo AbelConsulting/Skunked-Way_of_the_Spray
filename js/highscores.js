@@ -924,6 +924,34 @@ try {
     }
   }
 
+  function appendPlayGamesLeaderboardButton(container, label, showLeaderboard) {
+    if (!window.PlayGamesServices || !PlayGamesServices.isAvailable()) return;
+    const row = document.createElement('div');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'scoreboard-refresh';
+    button.textContent = label;
+    const status = document.createElement('div');
+    status.setAttribute('role', 'status');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      status.textContent = '';
+      try {
+        if (!await showLeaderboard()) {
+          status.textContent = 'Unable to open Google Play leaderboard. Check Play Games sign-in.';
+        }
+      } catch (e) {
+        console.warn('Unable to open Google Play leaderboard', e);
+        status.textContent = 'Unable to open Google Play leaderboard. Check Play Games sign-in.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+    row.appendChild(button);
+    row.appendChild(status);
+    container.appendChild(row);
+  }
+
   /**
    * Fetches scores and renders them into a target HTML element.
    * @param {HTMLElement} target The element to render the scoreboard into.
@@ -963,30 +991,8 @@ try {
       header.appendChild(meta);
       container.appendChild(header);
 
-      if (window.PlayGamesServices && PlayGamesServices.isAvailable()) {
-        const playButton = document.createElement('button');
-        playButton.type = 'button';
-        playButton.className = 'scoreboard-refresh';
-        playButton.textContent = 'Google Play leaderboard';
-        const playStatus = document.createElement('div');
-        playStatus.setAttribute('role', 'status');
-        playButton.addEventListener('click', async () => {
-          playButton.disabled = true;
-          playStatus.textContent = '';
-          try {
-            if (!await PlayGamesServices.showLeaderboard()) {
-              playStatus.textContent = 'Unable to open Google Play leaderboard. Check Play Games sign-in.';
-            }
-          } catch (e) {
-            console.warn('Unable to open Google Play leaderboard', e);
-            playStatus.textContent = 'Unable to open Google Play leaderboard. Check Play Games sign-in.';
-          } finally {
-            playButton.disabled = false;
-          }
-        });
-        container.appendChild(playButton);
-        container.appendChild(playStatus);
-      }
+      appendPlayGamesLeaderboardButton(container, 'Google Play leaderboard', () => PlayGamesServices.showLeaderboard());
+      appendPlayGamesLeaderboardButton(container, 'Google Play speedrun', () => PlayGamesServices.showSpeedrunLeaderboard());
 
       // ── Period tabs ──
       const tabs = document.createElement('div');
@@ -1360,6 +1366,7 @@ try {
     const scores = getSurvivalScores();
 
     target.innerHTML = '';
+    appendPlayGamesLeaderboardButton(target, 'Google Play survival', () => PlayGamesServices.showSurvivalLeaderboard());
 
     if (scores.length === 0) {
       const empty = document.createElement('div');

@@ -244,10 +244,16 @@ startup sign-in, including those earned while offline. If unlocks fail, check
 the achievement IDs and types, publication/testing access, and the signing
 certificate registered with Play Games Services.
 
-The arcade scoreboard has a separate Google Play leaderboard button on Android.
-Scores are submitted to Play Games at game over or campaign victory; failures of
-the immediate submission are logged and handed to Play Games for later sync, not
-reported as confirmed. Global-score submissions use their own offline queue.
+The Android scores screen links to separate Google Play Arcade, Survival Waves,
+and Campaign Speedrun leaderboards. Survival ranks by the highest wave reached;
+equal waves tie. Speedruns count active, visible gameplay time, excluding pauses,
+background time, and stage-completion screens. Only full campaigns started at the
+first stage qualify. The existing Arcade leaderboard retains previously submitted
+Survival scores; new Survival runs go to the wave leaderboard instead. Configure
+Survival as numeric/larger-is-better and Speedrun as time/smaller-is-better in
+Play Console, and publish the Play Games Services changes or use an eligible
+tester for draft boards. Failed immediate submissions are logged and handed to
+Play Games for later sync, not reported as confirmed. Global-score submissions use their own offline queue.
 Weekly and monthly global rankings use the `scores` composite index in
 `firestore.indexes.json`; deploy that index and wait for it to finish building
 before deploying the updated `getLeaderboard` Cloud Function and app.

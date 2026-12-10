@@ -14,7 +14,7 @@
 - wall_tile.png
 
 ## Specifications
-- Background resolution: 1920x1080 for parallax
+- Backgrounds are generally 1920x1080; the seamless forest panorama is 1664x1080.
 - Tile size: 32x32 pixels
 - Format: PNG
 

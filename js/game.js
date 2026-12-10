@@ -462,6 +462,7 @@ class Game {
             document.addEventListener('visibilitychange', () => {
                 try {
                     if (document.hidden) this._clearAllInput();
+                    this._syncSpeedrunClock();
                 } catch (e) { __err('game', e); }
             });
 
@@ -710,6 +711,9 @@ class Game {
 
             // Game mode
             this.gameMode = mode || 'arcade';
+            this._speedrunEligible = this.gameMode === 'arcade' && levelIndex === 0 && !this._isCappedWebDemo;
+            this._speedrunElapsedMs = 0;
+            this._speedrunStartedAt = null;
             // Reset survival state
             this.survivalWave = 0;
             this.survivalWaveKillsAtStart = 0;
@@ -918,8 +922,21 @@ class Game {
             }
         }
 
+        _syncSpeedrunClock() {
+            if (!this._speedrunEligible) return;
+            const now = performance.now();
+            const active = this.state === 'PLAYING' && !document.hidden;
+            if (active && this._speedrunStartedAt === null) {
+                this._speedrunStartedAt = now;
+            } else if (!active && this._speedrunStartedAt !== null) {
+                this._speedrunElapsedMs += Math.max(0, now - this._speedrunStartedAt);
+                this._speedrunStartedAt = null;
+            }
+        }
+
         // Notify UI layers about state change
         dispatchGameStateChange() {
+            this._syncSpeedrunClock();
             const event = new CustomEvent('gameStateChange', { detail: { state: this.state } });
             window.dispatchEvent(event);
             // Steam Rich Presence — update friends-list status on every state transition
@@ -1699,6 +1716,9 @@ class Game {
             try {
                 if (window.PlayGamesServices && PlayGamesServices.isAvailable()) {
                     PlayGamesServices.submitScore(this.score);
+                    if (this._speedrunEligible && this._speedrunElapsedMs > 0) {
+                        PlayGamesServices.submitSpeedrunTime(Math.round(this._speedrunElapsedMs));
+                    }
                 }
             } catch (e) { console.warn('Play Games score submission failed', e); }
 
@@ -3213,7 +3233,11 @@ class Game {
             // Submit score to Google Play Games leaderboard
             try {
                 if (window.PlayGamesServices && PlayGamesServices.isAvailable()) {
-                    PlayGamesServices.submitScore(this.score);
+                    if (this.gameMode === 'survival') {
+                        if (this.survivalWave > 0) PlayGamesServices.submitSurvivalWave(this.survivalWave);
+                    } else {
+                        PlayGamesServices.submitScore(this.score);
+                    }
                 }
             } catch (e) { /* GPGS score submit is best-effort */ }
 
