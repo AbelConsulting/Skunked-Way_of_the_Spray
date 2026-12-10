@@ -136,8 +136,8 @@ async function assertSkinGrid(page, selector, columns) {
             throw error;
         });
         assert.equal(await ninja2.getAttribute('aria-disabled'), 'true');
-        assert.ok((await ninja2.textContent()).includes('Laysie Skunk'));
-        assert.ok((await ninja2.getAttribute('title')).startsWith('Laysie Skunk'));
+        assert.ok((await ninja2.textContent()).includes('Raschell'));
+        assert.ok((await ninja2.getAttribute('title')).startsWith('Raschell'));
         assert.equal(await page.evaluate(() => FounderManager.setSkinVariant('ninja2')), false);
         assert.notEqual(await page.evaluate(() => FounderManager.getSkinVariant()), 'ninja2');
         const characterSkins = [['ninja3', 'Vampyr'], ['ninja4', 'Malodor'], ['ninja5', 'CyberSkunk'], ['ninja6', 'Kyle']];
@@ -179,7 +179,7 @@ async function assertSkinGrid(page, selector, columns) {
         });
         await ninja2.click();
         assert.equal(await ninja2.getAttribute('aria-checked'), 'true');
-        assert.equal(await ninja2.getAttribute('title'), 'Laysie Skunk');
+        assert.equal(await ninja2.getAttribute('title'), 'Raschell');
         const rendered = await page.evaluate(() => {
             const player = Object.create(Player.prototype);
             Object.assign(player, { x: 0, y: 0, width: 64, height: 64, facingRight: true });
@@ -221,18 +221,18 @@ async function assertSkinGrid(page, selector, columns) {
                     ctx.clearRect(0, 0, 64, 64);
                     FounderManager.setSkinVariant('ninja2');
                     player._drawCurrentAnimation(ctx);
-                    const differsFromLaysie = pixels !== canvas.toDataURL();
+                    const differsFromRaschell = pixels !== canvas.toDataURL();
                     ctx.clearRect(0, 0, 64, 64);
                     FounderManager.setSkinVariant(id);
                     FounderManager.setGoldSkinEnabled(false);
                     player._drawCurrentAnimation(ctx);
                     FounderManager.setGoldSkinEnabled(true);
-                    return { state, visible, differsFromLaysie, differsFromOriginal: pixels !== canvas.toDataURL() };
+                    return { state, visible, differsFromRaschell, differsFromOriginal: pixels !== canvas.toDataURL() };
                 });
             }, variant);
             for (const result of renderedStates) {
                 assert.equal(result.visible, true, result.state + ' ' + label + ' artwork is visible');
-                assert.equal(result.differsFromLaysie, true, result.state + ' switches from Laysie artwork');
+                assert.equal(result.differsFromRaschell, true, result.state + ' switches from Raschell artwork');
                 assert.equal(result.differsFromOriginal, true, result.state + ' toggle restores original artwork');
             }
         }
@@ -275,7 +275,7 @@ async function assertSkinGrid(page, selector, columns) {
         const pauseNinja2 = page.locator('.pause-skin-chip[data-variant="ninja2"]');
         await pauseNinja2.waitFor({ state: 'visible' });
         await assertSkinGrid(page, '.pause-skin-shortcut__row', 3);
-        assert.ok((await pauseNinja2.textContent()).includes('Laysie Skunk'));
+        assert.ok((await pauseNinja2.textContent()).includes('Raschell'));
         for (const [variant, label] of characterSkins) {
             const chip = page.locator('.pause-skin-chip[data-variant="' + variant + '"]');
             await chip.waitFor({ state: 'visible' });
@@ -294,7 +294,7 @@ async function assertSkinGrid(page, selector, columns) {
         await page.locator('#menu-settings-btn').click();
         assert.equal(await page.locator(removedPanels).count(), 0, 'removed panels stay absent when returning to settings');
         console.log('PASS purchase UI: correct offer order, readable cancellation, working restore button, no billing-check or redeem-code panels.');
-        console.log('PASS Laysie Skunk: display names, locked animated preview, owner selection, real artwork rendering and original-art toggle.');
+        console.log('PASS Raschell: display names, locked animated preview, owner selection, real artwork rendering and original-art toggle.');
         console.log('PASS Vampyr: locked animated preview, owner selection, saved preference, all eight artwork states, toggle and pause switching.');
         console.log('PASS Malodor: locked animated preview, owner selection, saved preference, all eight artwork states, toggle and pause switching.');
         console.log('PASS Malodor orientation: right-facing preview and correct pixels for all eight states facing left and right.');

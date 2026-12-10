@@ -81,7 +81,7 @@ try {
     }
   }
   function _formatAgo(ms) {
-    if (!ms || ms < 0) return '';
+    if (!Number.isFinite(ms) || ms < 0) return '';
     const s = Math.floor(ms / 1000);
     if (s < 5)   return 'just now';
     if (s < 60)  return s + 's ago';
@@ -991,13 +991,11 @@ try {
       header.appendChild(meta);
       container.appendChild(header);
 
-      appendPlayGamesLeaderboardButton(container, 'Google Play leaderboard', () => PlayGamesServices.showLeaderboard());
-      appendPlayGamesLeaderboardButton(container, 'Google Play speedrun', () => PlayGamesServices.showSpeedrunLeaderboard());
-
       // ── Period tabs ──
       const tabs = document.createElement('div');
       tabs.className = 'scoreboard-tabs';
       tabs.setAttribute('role', 'tablist');
+      tabs.setAttribute('aria-label', 'Leaderboard time period');
       const steamDesktop = _isSteamDesktop();
       const defaultPeriod = steamDesktop ? 'steam' : 'alltime';
       const tabDefs = steamDesktop
@@ -1019,6 +1017,7 @@ try {
         btn.dataset.period = def.period;
         btn.textContent = def.label;
         btn.setAttribute('role', 'tab');
+        btn.tabIndex = def.period === defaultPeriod ? 0 : -1;
         if (def.period === defaultPeriod) {
           btn.classList.add('is-active');
           btn.setAttribute('aria-selected', 'true');
@@ -1031,6 +1030,9 @@ try {
 
       const list = document.createElement('div');
       list.className = 'scoreboard-list';
+      list.setAttribute('role', 'region');
+      list.setAttribute('aria-label', 'Leaderboard results');
+      list.setAttribute('aria-live', 'polite');
       container.appendChild(list);
 
       // Tab click: switch active period and reload
@@ -1040,11 +1042,28 @@ try {
         tabs.querySelectorAll('.scoreboard-tab').forEach(b => {
           b.classList.remove('is-active');
           b.setAttribute('aria-selected', 'false');
+          b.tabIndex = -1;
         });
         btn.classList.add('is-active');
         btn.setAttribute('aria-selected', 'true');
+        btn.tabIndex = 0;
         container._scoreboardPeriod = btn.dataset.period;
         _fillScoreboard(container);
+      });
+
+      tabs.addEventListener('keydown', (e) => {
+        const buttons = Array.from(tabs.querySelectorAll('.scoreboard-tab'));
+        const index = buttons.indexOf(e.target.closest('.scoreboard-tab'));
+        if (index < 0) return;
+        let next;
+        if (e.key === 'ArrowRight') next = (index + 1) % buttons.length;
+        else if (e.key === 'ArrowLeft') next = (index + buttons.length - 1) % buttons.length;
+        else if (e.key === 'Home') next = 0;
+        else if (e.key === 'End') next = buttons.length - 1;
+        else return;
+        e.preventDefault();
+        buttons[next].focus();
+        buttons[next].click();
       });
 
       refreshBtn.addEventListener('click', () => { _fillScoreboard(container); });
@@ -1069,9 +1088,14 @@ try {
     const refreshBtn = container.querySelector('.scoreboard-refresh');
     const title = container.querySelector('.scoreboard-title');
     if (title) title.textContent = period === 'steam' ? '🏆 STEAM SCORES' : '🏆 GLOBAL LEADERBOARD';
+    if (container._scoreboardTimer) {
+      clearInterval(container._scoreboardTimer);
+      container._scoreboardTimer = null;
+    }
 
     // Loading state (preserves header + tabs so controls stay visible)
     if (refreshBtn) refreshBtn.disabled = true;
+    list.setAttribute('aria-busy', 'true');
     list.innerHTML = period === 'steam'
       ? '<div class="scoreboard-state scoreboard-state--loading">Loading Steam scores...</div>'
       : '<div class="scoreboard-state scoreboard-state--loading">Loading global scores...</div>';
@@ -1087,6 +1111,7 @@ try {
     }
     if (requestId !== container._scoreboardRequestId) return;
     if (refreshBtn) refreshBtn.disabled = false;
+    list.setAttribute('aria-busy', 'false');
 
     list.innerHTML = '';
 
@@ -1105,9 +1130,6 @@ try {
       updatedEl.textContent = 'Updated ' + _formatAgo(Date.now() - fetchedAt);
     }
     _tickUpdated();
-    if (container._scoreboardTimer) {
-      clearInterval(container._scoreboardTimer);
-    }
     container._scoreboardTimer = setInterval(() => {
       if (!updatedEl || !updatedEl.isConnected) {
         clearInterval(container._scoreboardTimer);

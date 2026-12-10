@@ -19,7 +19,7 @@
  *     and want the badge, and gives cloud-synced proof of ownership.
  *
  * Skin-pack ($1.99) entitlement (Play product ID `skins`; legacy `remove_ads` also honoured):
- *   • Unlocks LAYSIE SKUNK, VAMPYR, and MALODOR plus the CYBERSKUNK and KYLE ninja skins.
+ *   • Unlocks RASCHELL, VAMPYR, and MALODOR plus the CYBERSKUNK and KYLE ninja skins.
  *   • If purchased before EARLY_ACCESS_END_ISO, also auto-grants Founder + Gold.
  *
  * Persistence:
@@ -301,7 +301,7 @@ const FounderManager = (() => {
         // Steam: game is sold complete — all skins included.
         if (window.PLATFORM === 'steam') return true;
         if (variantId === 'gold') return _isFounder;
-        // Laysie Skunk, Vampyr, Malodor, CyberSkunk, and Kyle require the skin-pack purchase,
+        // Raschell, Vampyr, Malodor, CyberSkunk, and Kyle require the skin-pack purchase,
         // even for Founders. Gold is the Founder-only early-access exclusive;
         // the colour variants are the skin-pack reward — separate value props.
         return _hasRemoveAds();

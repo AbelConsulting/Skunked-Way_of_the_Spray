@@ -248,8 +248,11 @@ If unlocks fail, check
 the achievement IDs and types, publication/testing access, and the signing
 certificate registered with Play Games Services.
 
-The Android scores screen links to separate Google Play Arcade, Survival Waves,
-and Campaign Speedrun leaderboards. Survival ranks by the highest wave reached;
+The Arcade scores screen focuses on the global This Week, This Month, and All Time
+boards, with refresh, loading/error states, and keyboard-accessible period tabs.
+Google Play Arcade and Campaign Speedrun shortcuts are not shown; background
+score submissions remain enabled. The Survival tab retains its Google Play
+Survival Waves shortcut. Survival ranks by the highest wave reached;
 equal waves tie. Speedruns count active, visible gameplay time, excluding pauses,
 background time, and stage-completion screens. Only full campaigns started at the
 first stage qualify. The existing Arcade leaderboard retains previously submitted
@@ -351,22 +354,22 @@ Without it, the JavaScript plugin can load while native initialization reports
 The signed release command runs `android:check-billing-bundle` after Gradle to
 inspect the actual AAB for both the registration and native plugin class.
 
-### Laysie Skunk, Vampyr, Malodor, CyberSkunk, and Kyle Premium Cosmetics
+### Raschell, Vampyr, Malodor, CyberSkunk, and Kyle Premium Cosmetics
 
 The existing `skins` purchase (and restored legacy `remove_ads` ownership) includes
-Laysie Skunk, Vampyr, and Malodor alongside CyberSkunk and Kyle. Existing buyers do not need another
+Raschell, Vampyr, and Malodor alongside CyberSkunk and Kyle. Existing buyers do not need another
 purchase. Founder status alone unlocks Gold, not these character skins; the full Steam game includes
-all skins. Choose **Laysie Skunk**, **Vampyr**, **Malodor**, **CyberSkunk**, or **Kyle** in Settings or the pause-menu skin switcher, with skin
+all skins. Choose **Raschell**, **Vampyr**, **Malodor**, **CyberSkunk**, or **Kyle** in Settings or the pause-menu skin switcher, with skin
 display enabled.
 Together with Founder-exclusive Gold, there are six selectable skins.
 The Sapphire and Amethyst palette skins have been retired; saved Sapphire selections migrate to
 CyberSkunk and saved Amethyst selections migrate to Kyle. (Steel was retired earlier and also
 migrates to CyberSkunk.)
 
-Laysie Skunk retains the internal `ninja2` selection ID; Vampyr uses `ninja3`,
+Raschell retains the internal `ninja2` selection ID; Vampyr uses `ninja3`,
 the antagonist Malodor is playable as the cosmetic skin `ninja4`, CyberSkunk uses `ninja5`,
 and Kyle uses `ninja6`.
-Laysie Skunk, Vampyr, and Malodor each use eight transparent, horizontal four-frame PNG sheets named
+Raschell, Vampyr, and Malodor each use eight transparent, horizontal four-frame PNG sheets named
 `ninja2_{idle,walk,jump,attack,skunk_shot,shadow_strike,hurt,death}.png`,
 `ninja3_{idle,walk,jump,attack,skunk_shot,shadow_strike,hurt,death}.png`, or
 `ninja4_{idle,walk,jump,attack,skunk_shot,shadow_strike,hurt,death}.png` in

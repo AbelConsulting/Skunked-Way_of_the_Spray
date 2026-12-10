@@ -144,20 +144,21 @@ function backend({ ackStatus, confirmedAcknowledged = false, purchaseState = 0, 
   };
 }
 
-test("period leaderboard ranks all qualifying runs, not just the newest 200", async () => {
+test("period leaderboards rank all qualifying runs and respect each time window", async () => {
   const now = Date.now();
   const scores = Array.from({ length: 205 }, (_, i) => ({
     initials: "NEW", score: i + 1, date: now - i * 1000,
   }));
   scores.push({ initials: "BEST", score: 10000, date: now - 60 * 60 * 1000 });
+  scores.push({ initials: "MONTH", score: 15000, date: now - 10 * 24 * 60 * 60 * 1000 });
   scores.push({ initials: "OLD", score: 20000, date: now - 40 * 24 * 60 * 60 * 1000 });
   const b = backend({ scores });
-  for (const period of ["week", "month"]) {
+  for (const [period, name, score] of [["week", "BEST", 10000], ["month", "MONTH", 15000], ["alltime", "OLD", 20000]]) {
     const res = await b.leaderboard(period);
     assert.equal(res.statusCode, 200);
     assert.equal(res.body.length, 10);
-    assert.equal(res.body[0].name, "BEST");
-    assert.equal(res.body[0].score, 10000);
+    assert.equal(res.body[0].name, name);
+    assert.equal(res.body[0].score, score);
   }
 });
 

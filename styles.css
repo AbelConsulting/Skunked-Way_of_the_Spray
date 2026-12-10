@@ -157,6 +157,7 @@ html.controller-cursor-hidden * {
 .scoreboard-refresh {
     display: inline-flex;
     align-items: center;
+    min-height: 44px;
     gap: 5px;
     padding: 5px 10px;
     background: rgba(255, 255, 255, 0.06);
@@ -231,6 +232,7 @@ html.controller-cursor-hidden * {
 
 .scoreboard-tab {
     flex: 1;
+    min-height: 44px;
     padding: 7px 8px;
     background: transparent;
     color: rgba(255, 255, 255, 0.55);
