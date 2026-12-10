@@ -361,25 +361,73 @@
             width: clamp(64px, 11vw, 96px);
         }
 
-        /* Per-action accents (subtle, readable) */
+        /* Per-action accents */
         .touch-btn--move {
-            border-color: rgba(80,255,244,0.26);
-            box-shadow: 0 12px 22px rgba(0,0,0,0.35), 0 0 18px rgba(80,255,244,0.10);
+            background: linear-gradient(155deg, rgba(48, 132, 145, 0.88), rgba(8, 34, 52, 0.94) 55%, rgba(3, 15, 30, 0.96));
+            border-color: rgba(110, 255, 242, 0.8);
+            box-shadow: 0 5px 0 rgba(0, 25, 38, 0.9), 0 9px 18px rgba(0,0,0,0.5),
+                0 0 18px rgba(52, 255, 235, 0.35), inset 0 2px 0 rgba(220,255,255,0.3);
         }
 
-        .touch-btn--attack {
-            border-color: rgba(255,80,80,0.30);
-            box-shadow: 0 12px 22px rgba(0,0,0,0.35), 0 0 20px rgba(255,80,80,0.10);
+        .touch-btn--move,
+        .touch-btn--jump {
+            position: relative;
+            color: transparent;
         }
+        .touch-btn--move::before,
+        .touch-btn--jump::before {
+            content: '';
+            position: absolute;
+            width: 70%;
+            height: 70%;
+            background: url('assets/icons/touch-arrow.svg') center / contain no-repeat;
+            filter: drop-shadow(0 0 4px rgba(89, 255, 209, 0.5));
+            pointer-events: none;
+        }
+        #btn-left::before, .left-btn::before { transform: rotate(-90deg); }
+        #btn-right::before, .right-btn::before { transform: rotate(90deg); }
 
+        .touch-btn--attack,
         .touch-btn--special {
-            border-color: rgba(180,90,255,0.30);
-            box-shadow: 0 12px 22px rgba(0,0,0,0.35), 0 0 20px rgba(180,90,255,0.10);
+            position: relative;
+            color: transparent;
+            background-repeat: no-repeat;
+            background-position: center 32%, center;
+            background-size: 78% 55%, 100% 100%;
+            image-rendering: pixelated;
         }
+        .touch-btn--attack::before,
+        .touch-btn--special::before {
+            position: absolute;
+            bottom: 8%;
+            color: #fff;
+            font: 700 clamp(9px, 1.5vw, 12px) 'Bangers', 'Arial Black', sans-serif;
+            letter-spacing: 0.08em;
+            text-shadow: 0 1px 3px #000;
+            pointer-events: none;
+        }
+        .touch-btn--attack {
+            background-image: url('assets/sprites/backgrounds/attack_slash.png'),
+                linear-gradient(155deg, rgba(113, 35, 38, 0.95), rgba(35, 9, 20, 0.96));
+            border-color: rgba(255, 112, 93, 0.8);
+            box-shadow: 0 5px 0 rgba(48, 8, 16, 0.9), 0 9px 18px rgba(0,0,0,0.5),
+                0 0 18px rgba(255, 69, 58, 0.3), inset 0 2px 0 rgba(255,255,255,0.2);
+        }
+        .touch-btn--attack::before { content: 'ATTACK'; }
+        .touch-btn--special {
+            background-image: url('assets/sprites/backgrounds/attack_strike.png'),
+                linear-gradient(155deg, rgba(81, 38, 113, 0.95), rgba(25, 10, 43, 0.96));
+            border-color: rgba(207, 142, 255, 0.8);
+            box-shadow: 0 5px 0 rgba(32, 9, 49, 0.9), 0 9px 18px rgba(0,0,0,0.5),
+                0 0 18px rgba(183, 85, 255, 0.3), inset 0 2px 0 rgba(255,255,255,0.2);
+        }
+        .touch-btn--special::before { content: 'STRIKE'; }
 
         .touch-btn--jump {
-            border-color: rgba(120,220,255,0.28);
-            box-shadow: 0 12px 22px rgba(0,0,0,0.35), 0 0 20px rgba(120,220,255,0.10);
+            background: linear-gradient(155deg, rgba(41, 126, 91, 0.9), rgba(8, 47, 42, 0.95) 55%, rgba(3, 23, 28, 0.96));
+            border-color: rgba(128, 255, 188, 0.8);
+            box-shadow: 0 5px 0 rgba(0, 35, 29, 0.9), 0 9px 18px rgba(0,0,0,0.5),
+                0 0 18px rgba(71, 255, 163, 0.3), inset 0 2px 0 rgba(220,255,235,0.3);
         }
 
         .touch-btn--skunk {
@@ -3645,8 +3693,9 @@
                             <table class="info-table">
                                 <tr><td class="info-key">&#10094; &#10095;</td><td>Left / Right movement pads</td></tr>
                                 <tr><td class="info-key">&#8679;</td><td>Jump button</td></tr>
-                                <tr><td class="info-key">&#128481;</td><td>Attack button (melee)</td></tr>
-                                <tr><td class="info-key">&#128165;</td><td>Special button (Shadow Strike / Skunk Shot)</td></tr>
+                                <tr><td class="info-key">ATTACK</td><td>Basic melee attack</td></tr>
+                                <tr><td class="info-key">STRIKE</td><td>Shadow Strike</td></tr>
+                                <tr><td class="info-key">&#129448;</td><td>Skunk Shot</td></tr>
                                 <tr><td class="info-key">&#8634;</td><td>Restart (on game-over)</td></tr>
                             </table>
                         </div>
@@ -3980,7 +4029,7 @@
             <script src="js/touchControls.js?v=1.0.3"></script>
             <script src="js/ui.js?v=1.1.5"></script>
             <script src="js/achievements.js?v=1.0.3"></script>
-            <script src="js/tutorialHints.js?v=1.0.3"></script>
+            <script src="js/tutorialHints.js?v=1.0.5"></script>
             <script src="js/game.js?v=1.1.5"></script>
             <script src="js/purchaseManager.js?v=1.2.58"></script>
             <script src="js/founderManager.js?v=1.0.3"></script>

@@ -62,7 +62,7 @@ class TutorialHints {
                           'Double-tap A for a double jump!'],
                 kb:    ['\u2190 \u2192 to Move  \u2022  SPACE to Jump',
                         'Double-tap SPACE for a double jump!'],
-                touch: ['Use \u27f8 \u27f9 to Move  \u2022  \u2912 to Jump',
+                touch: ['Use the arrows to Move and Jump',
                         'Tap Jump twice for a double jump!']
             },
             attack: {
@@ -72,7 +72,7 @@ class TutorialHints {
                           'Chain hits within 2s for combos!'],
                 kb:    ['Press X to Attack enemies!',
                         'Chain hits within 2s for combos!'],
-                touch: ['Tap \uD83D\uDDE1 to Attack enemies!',
+                touch: ['Tap ATTACK to hit enemies!',
                         'Chain hits within 2s for combos!']
             },
             attack_pity: {
@@ -83,7 +83,7 @@ class TutorialHints {
                 kb:    ['You can ATTACK enemies!',
                         'Press X \u2014 they can\'t hurt you if they\'re down.'],
                 touch: ['You can ATTACK enemies!',
-                        'Tap \uD83D\uDDE1 \u2014 they can\'t hurt you if they\'re down.']
+                        'Tap ATTACK \u2014 they can\'t hurt you if they\'re down.']
             },
             shadow_strike: {
                 id: 'shadow_strike',
@@ -92,7 +92,7 @@ class TutorialHints {
                           'Dash through attacks \u2014 invincible!'],
                 kb:    ['Press Z for Shadow Strike!',
                         'Dash through attacks \u2014 invincible!'],
-                touch: ['Tap \uD83D\uDCA5 for Shadow Strike!',
+                touch: ['Tap STRIKE for Shadow Strike!',
                         'Dash through attacks \u2014 invincible!']
             },
             skunk_shot: {

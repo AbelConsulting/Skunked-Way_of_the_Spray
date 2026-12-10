@@ -13,7 +13,7 @@
  * Bump CACHE_VERSION when you deploy new code/assets to bust the cache.
  */
 
-const CACHE_VERSION = 'skunked-v41';
+const CACHE_VERSION = 'skunked-v44';
 const CACHE_NAME = `${CACHE_VERSION}`;
 
 // Build identifier published to clients via the GET_VERSION message.
@@ -45,6 +45,7 @@ const CORE_ASSETS_RELATIVE = [
   'styles.css',
   'achievements.css',
   'manifest.json',
+  'assets/icons/touch-arrow.svg',
 
   // JS engine
   'js/firebase.js',
