@@ -13,7 +13,7 @@
  * Bump CACHE_VERSION when you deploy new code/assets to bust the cache.
  */
 
-const CACHE_VERSION = 'skunked-v39';
+const CACHE_VERSION = 'skunked-v40';
 const CACHE_NAME = `${CACHE_VERSION}`;
 
 // Build identifier published to clients via the GET_VERSION message.
@@ -180,9 +180,16 @@ const CORE_ASSETS_RELATIVE = [
   'assets/sprites/backgrounds/mountains_bg.png',
   'assets/sprites/backgrounds/neon_bg.png',
   'assets/sprites/backgrounds/rotate_bg.png',
-  'assets/sprites/backgrounds/tiles/ground_tile.png',
-  'assets/sprites/backgrounds/tiles/platform_tile.png',
-  'assets/sprites/backgrounds/tiles/wall_tile.png',
+  'assets/sprites/backgrounds/tiles/ground_tile.svg',
+  'assets/sprites/backgrounds/tiles/ground2_tile.svg',
+  'assets/sprites/backgrounds/tiles/ground3_tile.svg',
+  'assets/sprites/backgrounds/tiles/platform_tile.svg',
+  'assets/sprites/backgrounds/tiles/platform2_tile.svg',
+  'assets/sprites/backgrounds/tiles/platform3_tile.svg',
+  'assets/sprites/backgrounds/tiles/platform4_tile.svg',
+  'assets/sprites/backgrounds/tiles/platform5_tile.svg',
+  'assets/sprites/backgrounds/tiles/platform6_tile.svg',
+  'assets/sprites/backgrounds/tiles/wall_tile.svg',
 
   // Audio — critical SFX (OGG preferred — much smaller than WAV)
   'assets/audio/sfx/jump.ogg',
@@ -313,8 +320,15 @@ self.addEventListener('fetch', (event) => {
 
   // Cache-first for everything else (JS, CSS, images, audio)
   event.respondWith(
-    caches.match(request).then((cached) => {
+    caches.match(request).then(async (cached) => {
       if (cached) return cached;
+
+      // Tile sprites are precached without the version query added by SpriteLoader.
+      if (url.pathname.startsWith(resolveUrl('assets/sprites/backgrounds/tiles/')) && url.pathname.endsWith('.svg')) {
+        const cache = await caches.open(CACHE_NAME);
+        const precached = await cache.match(url.pathname);
+        if (precached) return precached;
+      }
 
       return fetch(request).then((response) => {
         // Don't cache errors

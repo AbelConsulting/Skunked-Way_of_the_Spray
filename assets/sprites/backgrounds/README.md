@@ -9,14 +9,15 @@
 - cave_bg.png
 
 ### Platform Tiles
-- ground_tile.png (tileable)
-- platform_tile.png
-- wall_tile.png
+- `tiles/ground_tile.svg`, `ground2_tile.svg`, `ground3_tile.svg`
+- `tiles/platform_tile.svg`, `platform2_tile.svg` through `platform6_tile.svg`
+- `tiles/wall_tile.svg`
 
 ## Specifications
 - Backgrounds are generally 1920x1080; the seamless forest panorama is 1664x1080.
-- Tile size: 32x32 pixels
-- Format: PNG
+- Tiles are repeating 64x64 SVG textures; existing level and editor tile names
+  select the corresponding ground, platform, or wall artwork.
+- Background format: PNG
 
 ## Attack Effects
 

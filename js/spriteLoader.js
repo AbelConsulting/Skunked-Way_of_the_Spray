@@ -419,16 +419,16 @@ class SpriteLoader {
             ['boss10_hurt', 'assets/sprites/enemies/boss10_hurt.png'],
 
             // Background / tile sprites
-            ['ground_tile', 'assets/sprites/backgrounds/tiles/ground_tile.png'],
-            ['ground2_tile', 'assets/sprites/backgrounds/tiles/ground2_tile.png'],
-            ['ground3_tile', 'assets/sprites/backgrounds/tiles/ground3_tile.png'],
-            ['platform_tile', 'assets/sprites/backgrounds/tiles/platform_tile.png'],
-            ['platform2_tile', 'assets/sprites/backgrounds/tiles/platform2_tile.png'],
-            ['platform3_tile', 'assets/sprites/backgrounds/tiles/platform3_tile.png'],
-            ['platform4_tile', 'assets/sprites/backgrounds/tiles/platform4_tile.png'],
-            ['platform5_tile', 'assets/sprites/backgrounds/tiles/platform5_tile.png'],
-            ['platform6_tile', 'assets/sprites/backgrounds/tiles/platform6_tile.png'],    
-            ['wall_tile', 'assets/sprites/backgrounds/tiles/wall_tile.png'],
+            ['ground_tile', 'assets/sprites/backgrounds/tiles/ground_tile.svg'],
+            ['ground2_tile', 'assets/sprites/backgrounds/tiles/ground2_tile.svg'],
+            ['ground3_tile', 'assets/sprites/backgrounds/tiles/ground3_tile.svg'],
+            ['platform_tile', 'assets/sprites/backgrounds/tiles/platform_tile.svg'],
+            ['platform2_tile', 'assets/sprites/backgrounds/tiles/platform2_tile.svg'],
+            ['platform3_tile', 'assets/sprites/backgrounds/tiles/platform3_tile.svg'],
+            ['platform4_tile', 'assets/sprites/backgrounds/tiles/platform4_tile.svg'],
+            ['platform5_tile', 'assets/sprites/backgrounds/tiles/platform5_tile.svg'],
+            ['platform6_tile', 'assets/sprites/backgrounds/tiles/platform6_tile.svg'],
+            ['wall_tile', 'assets/sprites/backgrounds/tiles/wall_tile.svg'],
 
             // Items / pickups
             ['health_regen_item', 'assets/sprites/items/health_regen_item.svg'],
