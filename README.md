@@ -233,6 +233,8 @@ Works on any static host — GitHub Pages, Netlify, Vercel, S3 + CloudFront, or 
 
 The Android bundle is built from `android/app/build.gradle` with code shrinking and resource shrinking enabled for release builds.
 
+Google Play reviews are requested on the main menu after three campaign stages have been completed, with at least 90 days between automatic attempts or after a player opens the Play listing via **Rate Game**. Failed requests can be retried after one day. Google Play controls whether an in-app review dialog is actually shown; test the flow with an eligible Play account and an internal testing track or internal app sharing, not by assuming every request displays a dialog. See [Google's review testing guidance](https://developer.android.com/guide/playcore/in-app-review/test).
+
 Release signing must be configured before running `bundleRelease`. You can provide it either with `android/keystore.properties` or with these environment variables:
 
 - `ANDROID_STORE_FILE`

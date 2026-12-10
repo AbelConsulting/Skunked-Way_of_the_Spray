@@ -965,6 +965,10 @@
             gap: 4px;
         }
 
+        .start-menu-actions .menu-btn[hidden] {
+            display: none;
+        }
+
         .start-menu-actions a.menu-btn {
             text-decoration: none;
         }
@@ -3412,6 +3416,7 @@
                                 <button id="menu-achievements-btn" class="menu-btn menu-btn--achievements"><span class="menu-btn-label">&#127894;&#65039; Achievements</span><span class="menu-btn-meta">Track mastery goals and completion progress.</span></button>
                                 <button id="menu-skins-btn" class="menu-btn menu-btn--skins"><span class="menu-btn-label">&#127912; Unlock Skins</span><span class="menu-btn-meta">Pick your ninja colour. One-time $1.99 unlocks 3 skins.</span></button>
                                 <button id="menu-settings-btn" class="menu-btn menu-btn--settings"><span class="menu-btn-label">&#9881; Settings</span><span class="menu-btn-meta">Tune SFX, music, and tutorial resets from the hub.</span></button>
+                                <button id="menu-rate-game-btn" class="menu-btn menu-btn--info" type="button" hidden><span class="menu-btn-label">&#9733; Rate Game</span><span class="menu-btn-meta">Review Skunked on Google Play.</span></button>
                             </div>
                         </div>
                     </div>
@@ -3961,6 +3966,7 @@
             <script src="js/utils.js?v=1.0.3"></script>
             <script src="js/highscores.js?v=1.0.7" type="module"></script>
             <script src="js/playGames.js?v=1.0.3"></script>
+            <script src="js/playReview.js?v=1.0.0"></script>
             <script src="js/spriteLoader.js?v=1.0.3"></script>
             <script src="js/audioManager.js?v=1.0.3"></script>
             <script src="js/visualEffects.js?v=1.1.5"></script>
@@ -4502,6 +4508,7 @@
                             if (settingsOverlay) settingsOverlay.style.display = 'none';
                             if (howtoplayOverlay) howtoplayOverlay.style.display = 'none';
                             window._startMenuVisible = true;
+                            if (window.PlayReview) window.PlayReview.scheduleRequest();
                         }
 
                         const subOverlays = [scoresOverlay, infoOverlay, settingsOverlay, howtoplayOverlay].filter(Boolean);

@@ -1591,6 +1591,8 @@ class Game {
                     this.gameStats.perfectLevels++;
                 }
             } catch (e) { __err('game', e); }
+
+            if (window.PlayReview) window.PlayReview.recordStage();
             
             // No progress/continue system: always play straight through.
 

@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         // Safe-area insets are forwarded to CSS via env(safe-area-inset-*).
         EdgeToEdge.enable(this);
         registerPlugin(PlayGamesPlugin.class);
+        registerPlugin(PlayReviewPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Force the WebView background black so any region behind the
