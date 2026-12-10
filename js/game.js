@@ -1696,6 +1696,12 @@ class Game {
                 Highscores.submitSteamScore(this.score, this.gameStats);
             } } catch (e) { __err('game', e); }
 
+            try {
+                if (window.PlayGamesServices && PlayGamesServices.isAvailable()) {
+                    PlayGamesServices.submitScore(this.score);
+                }
+            } catch (e) { console.warn('Play Games score submission failed', e); }
+
             // High score flow at campaign completion.
             // Brief lockout so players can read "MISSION ACCOMPLISHED!"
             // before either the prompt or any input snaps them away.
@@ -3200,14 +3206,6 @@ class Game {
                     this._gameOverNewAchievements = Highscores.checkAchievements(this.gameStats);
                     if (this._gameOverNewAchievements.length > 0) {
                         if (typeof Config !== 'undefined' && Config.DEBUG) console.log('New achievements unlocked:', this._gameOverNewAchievements);
-                        // Sync newly unlocked achievements to Google Play Games
-                        try {
-                            if (window.PlayGamesServices && PlayGamesServices.isAvailable()) {
-                                for (const ach of this._gameOverNewAchievements) {
-                                    PlayGamesServices.unlockAchievement(ach.id);
-                                }
-                            }
-                        } catch (e) { /* GPGS sync is best-effort */ }
                     }
                 }
             } catch (e) { console.warn('Achievement check failed', e); }
@@ -3249,16 +3247,23 @@ class Game {
 
             // Check for new high score (async, update flag when resolved)
             this._gameOverIsHighScore = false;
+            const gameOverStats = this.gameStats;
+            let highScoreCheck = Promise.resolve(false);
             try {
                 if (window.Highscores && typeof Highscores.isHighScore === 'function') {
-                    const hsPromise = Highscores.isHighScore(this.score);
-                    if (hsPromise && typeof hsPromise.then === 'function') {
-                        hsPromise.then(isHS => { this._gameOverIsHighScore = !!isHS; }).catch(() => {});
-                    } else {
-                        this._gameOverIsHighScore = !!hsPromise;
-                    }
+                    highScoreCheck = Promise.resolve(Highscores.isHighScore(this.score))
+                        .then(isHS => {
+                            if (this.state === 'GAME_OVER' && this.gameStats === gameOverStats) {
+                                this._gameOverIsHighScore = !!isHS;
+                            }
+                            return !!isHS;
+                        })
+                        .catch(e => {
+                            console.warn('High score check failed', e);
+                            return false;
+                        });
                 }
-            } catch (e) { /* ignore */ }
+            } catch (e) { console.warn('High score check failed', e); }
 
             // Compute dynamic timings so the restart/main-menu prompt only
             // appears AFTER the achievement breakdown animation finishes and
@@ -3304,8 +3309,8 @@ class Game {
                 // High score flow: prompt for initials if this score qualifies
                 try {
                     if (window.Highscores && typeof Highscores.isHighScore === 'function') {
-                        Promise.resolve(Highscores.isHighScore(this.score)).then((isHigh) => {
-                            if (!isHigh) return;
+                        highScoreCheck.then((isHigh) => {
+                            if (!isHigh || this.state !== 'GAME_OVER' || this.gameStats !== gameOverStats) return;
                             try {
                                 Highscores.promptForInitials(this.score, this.gameStats, (updated) => {
                                     try { this.dispatchScoreChange && this.dispatchScoreChange(); } catch (e) { __err('game', e); }

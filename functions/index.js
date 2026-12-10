@@ -210,23 +210,19 @@ exports.getLeaderboard = onRequest({ region: "us-central1" }, async (req, res) =
   try {
     const count = Math.min(parseInt(req.query.count || "10", 10), 100);
     // period: "week" | "month" | "alltime" (default).
-    // week/month use a date range filter + in-memory score sort.
-    // alltime uses the (score DESC) index for O(1) top-N.
+    // Both queries return the highest scores rather than the newest runs.
     const period = ["week", "month"].includes(req.query.period) ? req.query.period : "alltime";
-    // Scan ceiling for period queries: proportional to the requested count so
-    // the fetch stays bounded even at higher count values.
-    const PERIOD_SCAN_LIMIT = Math.min(count * 20, 500);
 
     let rawDocs;
     if (period === "week" || period === "month") {
       const cutoffMs = Date.now() - (period === "week" ? 7 : 30) * 24 * 60 * 60 * 1000;
       const cutoff = admin.firestore.Timestamp.fromMillis(cutoffMs);
-      // Range filter + orderBy on the same field uses the auto single-field index on `date`.
       const snapshot = await db
         .collection(SCORES_COLLECTION)
         .where("date", ">=", cutoff)
+        .orderBy("score", "desc")
         .orderBy("date", "desc")
-        .limit(PERIOD_SCAN_LIMIT)
+        .limit(count)
         .get();
       rawDocs = snapshot.docs;
     } else {
@@ -251,11 +247,6 @@ exports.getLeaderboard = onRequest({ region: "us-central1" }, async (req, res) =
         level: typeof d.level === "number" ? d.level : 0,
       };
     });
-
-    if (period === "week" || period === "month") {
-      scores.sort((a, b) => b.score - a.score);
-      scores = scores.slice(0, count);
-    }
 
     res.json(scores);
   } catch (e) {

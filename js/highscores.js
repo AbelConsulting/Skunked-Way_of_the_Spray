@@ -605,14 +605,23 @@ try {
     try {
       if (list.length) localStorage.setItem(PENDING_SUBMITS_KEY, JSON.stringify(list));
       else localStorage.removeItem(PENDING_SUBMITS_KEY);
-    } catch (e) { /* storage unavailable */ }
+      return true;
+    } catch (e) {
+      console.warn('Unable to save pending scores', e);
+      return false;
+    }
   }
   function _queuePendingSubmit(entry) {
     const list = _readPendingSubmits().filter(e => e && e.meta && e.meta.runId !== entry.meta.runId);
     list.push(Object.assign({ queuedAt: Date.now() }, entry));
     // Keep the highest scores if the queue overflows.
     list.sort((a, b) => b.score - a.score);
-    _writePendingSubmits(list.slice(0, MAX_PENDING_SUBMITS));
+    const retained = list.slice(0, MAX_PENDING_SUBMITS);
+    if (!retained.some(e => e.meta.runId === entry.meta.runId)) {
+      console.warn('Pending score queue is full; score was not saved');
+      return false;
+    }
+    return _writePendingSubmits(retained);
   }
   function getPendingSubmitCount() { return _readPendingSubmits().length; }
 
@@ -717,40 +726,25 @@ try {
         runId
       };
       const apiSubmitPromise = submitAPIScoreDetailed(name, score, achievementIds, apiMeta);
-      const canSubmitPlayGames = !!(
-        window.PlayGamesServices &&
-        typeof PlayGamesServices.isAvailable === 'function' &&
-        PlayGamesServices.isAvailable() &&
-        typeof PlayGamesServices.submitScore === 'function'
-      );
-
-      const playGamesSubmitPromise = canSubmitPlayGames
-        ? PlayGamesServices.submitScore(score)
-        : Promise.resolve(false);
-
       // The game submits every run to Steam; this call shares that request
       // when the initials flow submits the same run again.
       const steamSubmitPromise = _submitSteamScoreOnce(score, gameStats);
 
-      const [apiResult, playGamesOk, steamOk] = await Promise.all([
+      const [apiResult] = await Promise.all([
         apiSubmitPromise,
-        playGamesSubmitPromise,
         steamSubmitPromise,
       ]);
       const apiOk = apiResult.ok;
-      const apiQueued = !apiOk && apiResult.retryable;
-      if (apiQueued) {
+      const apiQueued = !apiOk && apiResult.retryable &&
         _queuePendingSubmit({ name, score, achievements: achievementIds, meta: apiMeta });
-      }
       // Personal bests are local; record them even with no connection.
       _recordPersonalBest(name, score);
 
-      if (!apiOk && !playGamesOk && !steamOk) {
-        if (!apiQueued) console.error('Score submission failed for Cloud Functions, Play Games, and Steam');
+      if (!apiOk) {
+        if (!apiQueued) console.error('Global score submission failed');
       } else {
-        // Mark this runId so a follow-up retry can't double-post.
         _submitCompleted.add(runId);
-        if (apiOk && getPendingSubmitCount()) flushPendingSubmits();
+        if (getPendingSubmitCount()) flushPendingSubmits();
       }
       // Analytics: score submit
       try {
@@ -763,7 +757,7 @@ try {
           });
         }
       } catch (e) { /* */ }
-      if (apiOk || playGamesOk || steamOk) return true;
+      if (apiOk) return true;
       return apiQueued ? 'queued' : false;
       } catch (e) {
         console.error("Failed to submit score to skunked.io", e);
@@ -969,6 +963,31 @@ try {
       header.appendChild(meta);
       container.appendChild(header);
 
+      if (window.PlayGamesServices && PlayGamesServices.isAvailable()) {
+        const playButton = document.createElement('button');
+        playButton.type = 'button';
+        playButton.className = 'scoreboard-refresh';
+        playButton.textContent = 'Google Play leaderboard';
+        const playStatus = document.createElement('div');
+        playStatus.setAttribute('role', 'status');
+        playButton.addEventListener('click', async () => {
+          playButton.disabled = true;
+          playStatus.textContent = '';
+          try {
+            if (!await PlayGamesServices.showLeaderboard()) {
+              playStatus.textContent = 'Unable to open Google Play leaderboard. Check Play Games sign-in.';
+            }
+          } catch (e) {
+            console.warn('Unable to open Google Play leaderboard', e);
+            playStatus.textContent = 'Unable to open Google Play leaderboard. Check Play Games sign-in.';
+          } finally {
+            playButton.disabled = false;
+          }
+        });
+        container.appendChild(playButton);
+        container.appendChild(playStatus);
+      }
+
       // ── Period tabs ──
       const tabs = document.createElement('div');
       tabs.className = 'scoreboard-tabs';
@@ -1038,6 +1057,7 @@ try {
    */
   async function _fillScoreboard(container) {
     const period   = container._scoreboardPeriod || 'alltime';
+    const requestId = container._scoreboardRequestId = (container._scoreboardRequestId || 0) + 1;
     const list     = container.querySelector('.scoreboard-list');
     const updatedEl = container.querySelector('.scoreboard-updated');
     const refreshBtn = container.querySelector('.scoreboard-refresh');
@@ -1059,6 +1079,7 @@ try {
       loadFailed = true;
       console.warn('renderScoreboard: loadScores threw', e);
     }
+    if (requestId !== container._scoreboardRequestId) return;
     if (refreshBtn) refreshBtn.disabled = false;
 
     list.innerHTML = '';

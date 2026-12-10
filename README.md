@@ -235,6 +235,23 @@ The Android bundle is built from `android/app/build.gradle` with code shrinking 
 
 Google Play reviews are requested on the main menu after three campaign stages have been completed, with at least 90 days between automatic attempts or after a player opens the Play listing via **Rate Game**. Failed requests can be retried after one day. Google Play controls whether an in-app review dialog is actually shown; test the flow with an eligible Play account and an internal testing track or internal app sharing, not by assuming every request displays a dialog. See [Google's review testing guidance](https://developer.android.com/guide/playcore/in-app-review/test).
 
+Google Play achievements require a signed-in Play Games account and the matching
+Play Console game configuration. Test an eligible account with a Play-installed
+build, earn an achievement and check the native achievements list. Unlocks use
+Google's immediate API; failures and status codes are logged by the Capacitor
+plugin. Locally earned achievements are retried after the next successful
+startup sign-in, including those earned while offline. If unlocks fail, check
+the achievement IDs and types, publication/testing access, and the signing
+certificate registered with Play Games Services.
+
+The arcade scoreboard has a separate Google Play leaderboard button on Android.
+Scores are submitted to Play Games at game over or campaign victory; failures of
+the immediate submission are logged and handed to Play Games for later sync, not
+reported as confirmed. Global-score submissions use their own offline queue.
+Weekly and monthly global rankings use the `scores` composite index in
+`firestore.indexes.json`; deploy that index and wait for it to finish building
+before deploying the updated `getLeaderboard` Cloud Function and app.
+
 Release signing must be configured before running `bundleRelease`. You can provide it either with `android/keystore.properties` or with these environment variables:
 
 - `ANDROID_STORE_FILE`

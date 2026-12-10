@@ -1,20 +1,19 @@
 package com.skunksquad.skunkfu;
 
 import android.app.Activity;
-import android.content.Intent;
+import android.content.ActivityNotFoundException;
 import android.util.Log;
 
 import androidx.activity.result.ActivityResult;
-import androidx.activity.result.ActivityResultCallback;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
+import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.games.AchievementsClient;
 import com.google.android.gms.games.GamesSignInClient;
 import com.google.android.gms.games.LeaderboardsClient;
@@ -63,8 +62,13 @@ public class PlayGamesPlugin extends Plugin {
             } else {
                 // Trigger explicit sign-in
                 client.signIn().addOnCompleteListener(signInTask -> {
-                    if (signInTask.isSuccessful()) {
+                    if (signInTask.isSuccessful() && signInTask.getResult().isAuthenticated()) {
                         resolvePlayerInfo(call);
+                    } else if (signInTask.isSuccessful()) {
+                        Log.w(TAG, "Sign-in completed without authentication");
+                        JSObject result = new JSObject();
+                        result.put("isAuthenticated", false);
+                        call.resolve(result);
                     } else {
                         Log.w(TAG, "Sign-in failed", signInTask.getException());
                         call.reject("Sign-in failed", signInTask.getException());
@@ -122,7 +126,7 @@ public class PlayGamesPlugin extends Plugin {
     public void submitScore(PluginCall call) {
         String leaderboardId = call.getString("leaderboardId");
         Integer score = call.getInt("score");
-        if (leaderboardId == null || score == null) {
+        if (leaderboardId == null || leaderboardId.isEmpty() || score == null || score < 0) {
             call.reject("leaderboardId and score are required");
             return;
         }
@@ -134,12 +138,20 @@ public class PlayGamesPlugin extends Plugin {
         }
 
         LeaderboardsClient client = PlayGames.getLeaderboardsClient(activity);
-        client.submitScore(leaderboardId, score);
-        Log.i(TAG, "Score submitted: " + score + " to " + leaderboardId);
-
-        JSObject result = new JSObject();
-        result.put("submitted", true);
-        call.resolve(result);
+        client.submitScoreImmediate(leaderboardId, score)
+            .addOnSuccessListener(submission -> {
+                Log.i(TAG, "Score submitted: " + score + " to " + leaderboardId);
+                JSObject result = new JSObject();
+                result.put("submitted", true);
+                call.resolve(result);
+            })
+            .addOnFailureListener(e -> {
+                client.submitScore(leaderboardId, score);
+                Log.w(TAG, "Immediate score submission failed; handed to Play Games for later sync", e);
+                String code = e instanceof ApiException
+                    ? String.valueOf(((ApiException) e).getStatusCode()) : null;
+                call.reject("Failed to submit leaderboard score", code, e);
+            });
     }
 
     @PluginMethod
@@ -170,20 +182,33 @@ public class PlayGamesPlugin extends Plugin {
         if (leaderboardId != null && !leaderboardId.isEmpty()) {
             if (timeSpan != null) {
                 client.getLeaderboardIntent(leaderboardId, timeSpan, LeaderboardVariant.COLLECTION_PUBLIC)
-                    .addOnSuccessListener(intent -> activity.startActivity(intent))
+                    .addOnSuccessListener(intent -> launchLeaderboard(call, intent))
                     .addOnFailureListener(e -> call.reject("Failed to show leaderboard", e));
             } else {
                 client.getLeaderboardIntent(leaderboardId)
-                    .addOnSuccessListener(intent -> activity.startActivity(intent))
+                    .addOnSuccessListener(intent -> launchLeaderboard(call, intent))
                     .addOnFailureListener(e -> call.reject("Failed to show leaderboard", e));
             }
         } else {
             client.getAllLeaderboardsIntent()
-                .addOnSuccessListener(intent -> activity.startActivity(intent))
+                .addOnSuccessListener(intent -> launchLeaderboard(call, intent))
                 .addOnFailureListener(e -> call.reject("Failed to show leaderboards", e));
         }
+    }
 
-        call.resolve();
+    private void launchLeaderboard(PluginCall call, android.content.Intent intent) {
+        try {
+            startActivityForResult(call, intent, "leaderboardClosed");
+        } catch (ActivityNotFoundException | SecurityException e) {
+            call.reject("Failed to launch leaderboard", e);
+        }
+    }
+
+    @ActivityCallback
+    private void leaderboardClosed(PluginCall call, ActivityResult result) {
+        if (call != null) {
+            call.resolve();
+        }
     }
 
     // ────────────────────────────────────────────────────────────
@@ -193,7 +218,7 @@ public class PlayGamesPlugin extends Plugin {
     @PluginMethod
     public void unlockAchievement(PluginCall call) {
         String achievementId = call.getString("achievementId");
-        if (achievementId == null) {
+        if (achievementId == null || achievementId.isEmpty()) {
             call.reject("achievementId is required");
             return;
         }
@@ -205,12 +230,18 @@ public class PlayGamesPlugin extends Plugin {
         }
 
         AchievementsClient client = PlayGames.getAchievementsClient(activity);
-        client.unlock(achievementId);
-        Log.i(TAG, "Achievement unlocked: " + achievementId);
-
-        JSObject result = new JSObject();
-        result.put("unlocked", true);
-        call.resolve(result);
+        client.unlockImmediate(achievementId)
+            .addOnSuccessListener(unused -> {
+                Log.i(TAG, "Achievement unlocked: " + achievementId);
+                JSObject result = new JSObject();
+                result.put("unlocked", true);
+                call.resolve(result);
+            })
+            .addOnFailureListener(e -> {
+                String code = e instanceof ApiException
+                    ? String.valueOf(((ApiException) e).getStatusCode()) : null;
+                call.reject("Failed to unlock achievement " + achievementId, code, e);
+            });
     }
 
     @PluginMethod
@@ -247,9 +278,20 @@ public class PlayGamesPlugin extends Plugin {
 
         AchievementsClient client = PlayGames.getAchievementsClient(activity);
         client.getAchievementsIntent()
-            .addOnSuccessListener(intent -> activity.startActivity(intent))
+            .addOnSuccessListener(intent -> {
+                try {
+                    startActivityForResult(call, intent, "achievementsClosed");
+                } catch (ActivityNotFoundException | SecurityException e) {
+                    call.reject("Failed to launch achievements", e);
+                }
+            })
             .addOnFailureListener(e -> call.reject("Failed to show achievements", e));
+    }
 
-        call.resolve();
+    @ActivityCallback
+    private void achievementsClosed(PluginCall call, ActivityResult result) {
+        if (call != null) {
+            call.resolve();
+        }
     }
 }

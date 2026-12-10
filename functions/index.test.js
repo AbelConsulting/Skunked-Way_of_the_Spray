@@ -5,11 +5,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 const iap = require("./iap");
 
-function backend({ ackStatus, confirmedAcknowledged = false, purchaseState = 0 } = {}) {
+function backend({ ackStatus, confirmedAcknowledged = false, purchaseState = 0, scores = [] } = {}) {
   const docs = new Map();
   const calls = { verify: [], acknowledge: 0 };
   const db = {
-    collection: (name) => ({
+    collection: (name) => name === "scores" ? scoreQuery(scores) : ({
       doc: (id) => ({
         key: `${name}/${id}`,
         async get() { return snapshot(this); },
@@ -31,9 +31,39 @@ function backend({ ackStatus, confirmedAcknowledged = false, purchaseState = 0 }
       get: (field) => docs.get(ref.key)?.[field],
     };
   }
+  function scoreQuery(rows) {
+    let cutoff = -Infinity;
+    let orders = [];
+    let limit = rows.length;
+    return {
+      where(field, op, value) {
+        assert.equal(field, "date");
+        assert.equal(op, ">=");
+        cutoff = value;
+        return this;
+      },
+      orderBy(field, direction) { orders.push([field, direction]); return this; },
+      limit(value) { limit = value; return this; },
+      async get() {
+        const sorted = rows.filter(row => row.date >= cutoff).sort((a, b) => {
+          for (const [field, direction] of orders) {
+            const diff = a[field] - b[field];
+            if (diff) return direction === "desc" ? -diff : diff;
+          }
+          return 0;
+        });
+        return { docs: sorted.slice(0, limit).map(row => ({
+          data: () => ({ ...row, date: { toDate: () => new Date(row.date) } }),
+        })) };
+      },
+    };
+  }
   const admin = {
     initializeApp() {},
-    firestore: Object.assign(() => db, { FieldValue: { serverTimestamp: () => 123 } }),
+    firestore: Object.assign(() => db, {
+      FieldValue: { serverTimestamp: () => 123 },
+      Timestamp: { fromMillis: ms => ms },
+    }),
   };
   const google = {
     auth: { GoogleAuth: class {} },
@@ -101,8 +131,35 @@ function backend({ ackStatus, confirmedAcknowledged = false, purchaseState = 0 }
       }, res);
       return res;
     },
+    async leaderboard(period) {
+      const res = {
+        statusCode: 200,
+        set() {},
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; },
+      };
+      await context.exports.getLeaderboard({ method: "GET", headers: {}, query: { period, count: "10" } }, res);
+      return res;
+    },
   };
 }
+
+test("period leaderboard ranks all qualifying runs, not just the newest 200", async () => {
+  const now = Date.now();
+  const scores = Array.from({ length: 205 }, (_, i) => ({
+    initials: "NEW", score: i + 1, date: now - i * 1000,
+  }));
+  scores.push({ initials: "BEST", score: 10000, date: now - 60 * 60 * 1000 });
+  scores.push({ initials: "OLD", score: 20000, date: now - 40 * 24 * 60 * 60 * 1000 });
+  const b = backend({ scores });
+  for (const period of ["week", "month"]) {
+    const res = await b.leaderboard(period);
+    assert.equal(res.statusCode, 200);
+    assert.equal(res.body.length, 10);
+    assert.equal(res.body[0].name, "BEST");
+    assert.equal(res.body[0].score, 10000);
+  }
+});
 
 test("reject a product/SKU mismatch before calling Play or granting ownership", async () => {
   const b = backend();

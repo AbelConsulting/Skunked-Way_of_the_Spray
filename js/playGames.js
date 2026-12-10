@@ -199,13 +199,15 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
    */
   async function showLeaderboard(timeSpan) {
     const plugin = getPlugin();
-    if (!plugin) return;
+    if (!plugin) return false;
     try {
       const params = { leaderboardId: LEADERBOARD_ID };
       if (typeof timeSpan === 'string') params.timeSpan = timeSpan.toUpperCase();
       await plugin.showLeaderboard(params);
+      return true;
     } catch (e) {
       console.warn('[PlayGames] showLeaderboard failed', e);
+      return false;
     }
   }
 

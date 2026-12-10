@@ -89,7 +89,7 @@ export async function submitScore(name, score, achievements, meta) {
 
 /**
  * Same as submitScore, but reports whether a failure is worth retrying later
- * (network down / timeout / 5xx) versus a permanent server rejection (4xx).
+ * (network down / timeout / 429 / 5xx) versus a permanent server rejection.
  * @returns {Promise<{ok: boolean, retryable: boolean}>}
  */
 export async function submitScoreDetailed(name, score, achievements, meta) {
@@ -114,7 +114,7 @@ export async function submitScoreDetailed(name, score, achievements, meta) {
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       console.error('Score submission rejected:', res.status, err);
-      return { ok: false, retryable: res.status >= 500 };
+      return { ok: false, retryable: res.status === 429 || res.status >= 500 };
     }
     return { ok: true, retryable: false };
   } catch (e) {
@@ -183,33 +183,40 @@ async function getHighScoresFromFirestore(count = 10, period = 'alltime') {
   const safePeriod = ['week', 'month'].includes(period) ? period : 'alltime';
 
   if (safePeriod === 'week' || safePeriod === 'month') {
-    // Fetch the most-recent 500 scores ordered by date, then filter + sort
-    // client-side.  This is more reliable than a POST :runQuery (which needs
-    // precise proto field formats) and avoids composite-index requirements.
     const cutoffMs = Date.now() - (safePeriod === 'week' ? 7 : 30) * 24 * 60 * 60 * 1000;
-    const url = FIRESTORE_BASE + '/scores?pageSize=500&orderBy=' + encodeURIComponent('date desc');
-    const res = await fetchWithRetry(url, { method: 'GET' }, 1);
+    const res = await fetchWithRetry(FIRESTORE_BASE + ':runQuery', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'scores' }],
+          where: { fieldFilter: {
+            field: { fieldPath: 'date' },
+            op: 'GREATER_THAN_OR_EQUAL',
+            value: { timestampValue: new Date(cutoffMs).toISOString() },
+          } },
+          orderBy: [
+            { field: { fieldPath: 'score' }, direction: 'DESCENDING' },
+            { field: { fieldPath: 'date' }, direction: 'DESCENDING' },
+          ],
+          limit: safeCount,
+        },
+      }),
+    }, 1);
     if (!res.ok) throw new Error('Firestore leaderboard fallback HTTP ' + res.status);
-    const data = await res.json().catch(() => null);
-    const docs = data && Array.isArray(data.documents) ? data.documents : [];
-    const all = _normalizeScores(docs.map(_mapFirestoreScore).filter(Boolean));
-    // Client-side date filter — handles both Date objects and ISO strings
-    const filtered = all.filter(s => {
-      if (!s.timestamp) return false;
-      const ms = s.timestamp instanceof Date
-        ? s.timestamp.getTime()
-        : new Date(s.timestamp).getTime();
-      return !isNaN(ms) && ms >= cutoffMs;
-    });
-    filtered.sort((a, b) => b.score - a.score);
-    return filtered.slice(0, safeCount);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('Invalid Firestore leaderboard response');
+    return _normalizeScores(data.map(row => _mapFirestoreScore(row.document)).filter(Boolean));
   }
 
   const url = FIRESTORE_BASE + '/scores?pageSize=' + encodeURIComponent(safeCount) + '&orderBy=' + encodeURIComponent('score desc');
   const res = await fetchWithRetry(url, { method: 'GET' }, 1);
   if (!res.ok) throw new Error('Firestore leaderboard fallback HTTP ' + res.status);
-  const data = await res.json().catch(() => null);
-  const docs = data && Array.isArray(data.documents) ? data.documents : [];
+  const data = await res.json();
+  if (!data || (data.documents !== undefined && !Array.isArray(data.documents))) {
+    throw new Error('Invalid Firestore leaderboard response');
+  }
+  const docs = data.documents || [];
   const scores = _normalizeScores(docs.map(_mapFirestoreScore).filter(Boolean));
   scores.sort((a, b) => b.score - a.score);
   return scores.slice(0, safeCount);
@@ -222,21 +229,21 @@ async function getHighScoresFromFirestore(count = 10, period = 'alltime') {
  * @returns {Promise<Array<{name: string, score: number, timestamp?: Date, achievements?: string[]}>>}
  */
 export async function getHighScores(count = 10, period = 'alltime') {
+  const safeCount = Math.max(1, Math.min(100, Number(count) || 10));
+  const safePeriod = ['week', 'month'].includes(period) ? period : 'alltime';
   try {
-    const safeCount = Math.max(1, Math.min(100, Number(count) || 10));
-    const safePeriod = ['week', 'month'].includes(period) ? period : 'alltime';
     const res = await fetchWithRetry(`${API_BASE}/getLeaderboard?count=${encodeURIComponent(safeCount)}&period=${encodeURIComponent(safePeriod)}`);
-    if (!res.ok) return getHighScoresFromFirestore(safeCount, safePeriod);
-    const scores = await res.json().catch(() => null);
-    if (!Array.isArray(scores)) return getHighScoresFromFirestore(safeCount, safePeriod);
+    if (!res.ok) throw new Error('Leaderboard HTTP ' + res.status);
+    const scores = await res.json();
+    if (!Array.isArray(scores)) throw new Error('Invalid leaderboard response');
     return _normalizeScores(scores);
   } catch (e) {
-    console.error('Error fetching scores:', e);
+    console.warn('Leaderboard request failed, trying Firestore:', e);
     try {
-      return await getHighScoresFromFirestore(count, period);
+      return await getHighScoresFromFirestore(safeCount, safePeriod);
     } catch (fallbackError) {
       console.error('Error fetching scores from Firestore fallback:', fallbackError);
-      return [];
+      throw fallbackError;
     }
   }
 }
