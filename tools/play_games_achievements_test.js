@@ -15,7 +15,7 @@ const highscoresSource = buildSync({
     format: 'iife',
 }).outputFiles[0].text;
 
-function runtime({ native = true } = {}) {
+function runtime({ native = true, legacyPlugin = true } = {}) {
     const storage = new Map();
     const events = new Map();
     const documentEvents = new Map();
@@ -41,7 +41,7 @@ function runtime({ native = true } = {}) {
         setTimeout() {},
     });
     ctx.window = ctx;
-    if (native) {
+    if (native && legacyPlugin) {
         ctx.Capacitor = { Plugins: { PlayGamesServices: {
             signIn: identity,
             isAuthenticated: identity,
@@ -51,6 +51,19 @@ function runtime({ native = true } = {}) {
                 return { unlocked: true };
             },
         } } };
+    } else if (native) {
+        ctx.Capacitor = {
+            nativePromise(pluginName, methodName, options) {
+                assert.equal(pluginName, 'PlayGamesServices');
+                if (methodName === 'signIn' || methodName === 'isAuthenticated') return identity();
+                if (methodName === 'unlockAchievement') {
+                    calls.push({ playerId, ...options });
+                    if (fail) return Promise.reject(new Error('Play Games unavailable'));
+                    return Promise.resolve({ unlocked: true });
+                }
+                return Promise.resolve({});
+            },
+        };
     }
     vm.runInContext(highscoresSource, ctx);
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'playGames.js'), 'utf8'), ctx);
@@ -72,6 +85,15 @@ test('a gameplay achievement is stored locally and sent to its Google Play ID', 
     r.ctx.Highscores.checkAchievements({ enemiesDefeated: 1 });
     await r.ctx.PlayGamesServices.syncAchievements();
     assert.equal(JSON.parse(r.storage.get('skunkfu_achievements_v1')).first_kill.unlocked, true);
+    assert.deepEqual(r.calls, [{ playerId: 'player-one', achievementId: 'CgkI5NbknI4GEAIQAg' }]);
+});
+
+test('native bridge works when the custom plugin has no legacy JS proxy', async () => {
+    const r = runtime({ legacyPlugin: false });
+    assert.equal(r.ctx.PlayGamesServices.isAvailable(), true);
+    await r.ctx.PlayGamesServices.signIn();
+    r.ctx.Highscores.checkAchievements({ enemiesDefeated: 1 });
+    await r.ctx.PlayGamesServices.syncAchievements();
     assert.deepEqual(r.calls, [{ playerId: 'player-one', achievementId: 'CgkI5NbknI4GEAIQAg' }]);
 });
 

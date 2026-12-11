@@ -14,11 +14,23 @@ try { if (typeof Config !== 'undefined' && Config.DEBUG) console.log('playGames.
   'use strict';
 
   // ── Capacitor bridge ──
-  // Capacitor.Plugins.PlayGamesServices is registered by our native plugin.
+  // Support both a JS plugin proxy and direct calls to the native bridge.
   function getPlugin() {
     try {
-      if (typeof Capacitor !== 'undefined' && Capacitor.Plugins && Capacitor.Plugins.PlayGamesServices) {
-        return Capacitor.Plugins.PlayGamesServices;
+      if (typeof Capacitor !== 'undefined') {
+        if (Capacitor.Plugins && Capacitor.Plugins.PlayGamesServices) {
+          return Capacitor.Plugins.PlayGamesServices;
+        }
+        if (typeof Capacitor.nativePromise === 'function') {
+          return {
+            signIn: () => Capacitor.nativePromise('PlayGamesServices', 'signIn'),
+            isAuthenticated: () => Capacitor.nativePromise('PlayGamesServices', 'isAuthenticated'),
+            submitScore: (options) => Capacitor.nativePromise('PlayGamesServices', 'submitScore', options),
+            showLeaderboard: (options) => Capacitor.nativePromise('PlayGamesServices', 'showLeaderboard', options),
+            unlockAchievement: (options) => Capacitor.nativePromise('PlayGamesServices', 'unlockAchievement', options),
+            showAchievements: () => Capacitor.nativePromise('PlayGamesServices', 'showAchievements'),
+          };
+        }
       }
     } catch (e) { /* not on Capacitor */ }
     return null;
