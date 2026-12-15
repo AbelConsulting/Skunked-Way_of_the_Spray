@@ -431,15 +431,45 @@
         }
 
         .touch-btn--skunk {
-            border-color: rgba(80,255,80,0.30);
-            box-shadow: 0 12px 22px rgba(0,0,0,0.35), 0 0 20px rgba(80,255,80,0.12);
-            transition: opacity 0.3s ease, filter 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            color: transparent;
+            background:
+                radial-gradient(ellipse at 50% 35%, rgba(128,255,174,0.34), transparent 58%),
+                linear-gradient(155deg, rgba(38,117,72,0.98), rgba(11,49,39,0.98) 58%, rgba(5,25,25,0.99));
+            border-color: rgba(141,255,174,0.88);
+            box-shadow:
+                0 5px 0 rgba(3,27,22,0.95),
+                0 9px 18px rgba(0,0,0,0.5),
+                0 0 20px rgba(80,255,132,0.32),
+                inset 0 2px 0 rgba(230,255,236,0.34);
+            transition: transform 90ms ease, opacity 0.3s ease, filter 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .touch-btn--skunk::before {
+            content: '\1F9A8';
+            position: absolute;
+            top: 5%;
+            font-size: clamp(26px, 4vw, 36px);
+            line-height: 1;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.55));
+            pointer-events: none;
+        }
+
+        .touch-btn--skunk::after {
+            content: 'SPRAY';
+            position: absolute;
+            bottom: 7%;
+            color: #eaffee;
+            font: 700 clamp(8px, 1.3vw, 11px) 'Bangers', 'Arial Black', sans-serif;
+            letter-spacing: 0.1em;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 7px rgba(125,255,168,0.8);
+            pointer-events: none;
         }
 
         .touch-btn--skunk.disabled {
             opacity: 0.35;
             filter: grayscale(0.7) brightness(0.5);
-            box-shadow: 0 12px 22px rgba(0,0,0,0.35), 0 0 8px rgba(80,255,80,0.03);
+            box-shadow: 0 5px 0 rgba(3,27,22,0.8), 0 9px 18px rgba(0,0,0,0.35);
             pointer-events: none;
         }
 
